@@ -39,6 +39,10 @@ from reportlab.lib.utils import ImageReader
 # Paste your Groq API key here to avoid having to type it in every single session:
 DEFAULT_API_KEY = ""
 
+# Groq retired llama-3.3-70b-versatile for free accounts. Change the model here,
+# or add GROQ_MODEL = "..." in the Streamlit Secrets, without touching the code.
+GROQ_MODEL = os.getenv("GROQ_MODEL") or "openai/gpt-oss-120b"
+
 # --- DIRECTORIES ---
 os.makedirs("textbooks", exist_ok=True)
 os.makedirs("curriculums", exist_ok=True)
@@ -217,7 +221,7 @@ def generate_pdf_from_messages(messages, course_name):
 class ChatGoogleGenerativeAI:
     """Groq-backed LLM. Keeps this class name to avoid changing every call site."""
     def __init__(self, model, google_api_key):
-        self._llm = _GroqLLM(model="llama-3.3-70b-versatile", api_key=google_api_key)
+        self._llm = _GroqLLM(model=GROQ_MODEL, api_key=google_api_key)
 
     def invoke(self, input_data):
         if isinstance(input_data, str):
@@ -400,7 +404,7 @@ with st.sidebar:
     except Exception:
         _secret_key = ""
     api_key = os.getenv("GROQ_API_KEY") or _secret_key or DEFAULT_API_KEY
-    selected_model = "llama-3.3-70b-versatile"
+    selected_model = GROQ_MODEL
 
     level = st.selectbox("Level", ["Beginner", "Intermediate", "Advanced"], index=1)
     if edu_level == "primary":
@@ -520,6 +524,118 @@ classroom_tabs = st.tabs(
         "📝 Exam Room & Transcript",
     ]
 )
+
+# ==================== TAB 2: EXAM ROOM ====================
+@st.dialog("📝 Practice Exam Room", width="large")
+def exam_dialog():
+    col1, col2 = st.columns([1, 2])
+
+    with col1:
+        st.markdown("### ⚙️ Exam Settings")
+        q_num = st.slider("Number of questions", 3, 20, 10, key="exam_dlg_questions")
+        if st.button("🚀 Generate Exam", use_container_width=True):
+            if not api_key:
+                st.error("Groq API Key required.")
+                return
+            llm = ChatGoogleGenerativeAI(model=selected_model, google_api_key=api_key)
+            all_topics = [h.get("topic", "") for h in st.session_state.test_history] + [
+                topic or "General"
+            ]
+            unique_topics = list(dict.fromkeys([t for t in all_topics if t]))
+            test_prompt = (
+                f"Generate a fresh {q_num}-question exam covering: {', '.join(unique_topics)}.\n"
+                "Make questions different from previous tests.\n"
+                "Format: Numbered questions with 4 clear MCQ options (A-D). Do NOT give answers."
+            )
+            try:
+                st.session_state.current_test = llm.invoke(test_prompt).content
+                st.session_state.test_feedback = None
+                st.rerun()
+            except Exception as e:
+                st.error(f"Error generating exam: {e}")
+
+        if st.session_state.current_test:
+            st.divider()
+            st.markdown("### ✏️ Your Answers")
+            student_ans = st.text_area(
+                "Enter answers (e.g. 1.A, 2.C ...):",
+                height=260,
+                key="exam_dlg_ans",
+            )
+            if st.button("📝 Submit for Grading", use_container_width=True):
+                if not api_key:
+                    st.error("Groq API Key required.")
+                    return
+                llm = ChatGoogleGenerativeAI(model=selected_model, google_api_key=api_key)
+                grading_prompt = f"""Grade this student's work professionally and provide corrections.
+Topic: {topic or "General"}
+Questions: {st.session_state.current_test}
+Student Answers: {student_ans}
+Provide:
+- Percentage score (0-100)
+- Letter grade (A-F)
+- Detailed feedback with corrections (explain right answers where wrong, strengths, weaknesses)
+"""
+                try:
+                    feedback = llm.invoke(grading_prompt).content
+                    st.session_state.test_history.append(
+                        {
+                            "topic": topic or "General",
+                            "test": st.session_state.current_test,
+                            "answer": student_ans,
+                            "feedback": feedback,
+                        }
+                    )
+                    st.session_state.test_feedback = feedback
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"Error grading exam: {e}")
+
+            if st.button("🗑️ Clear & Start New Exam", use_container_width=True):
+                st.session_state.current_test = None
+                st.session_state.test_feedback = None
+                st.rerun()
+
+    with col2:
+        if st.session_state.test_feedback:
+            st.markdown("### 🎓 Assessment Results")
+            st.markdown(st.session_state.test_feedback)
+        elif st.session_state.current_test:
+            st.markdown("### 📋 Exam Questions")
+            st.markdown(st.session_state.current_test)
+        else:
+            st.info("Click **Generate Exam** on the left to begin your practice session.")
+
+
+with classroom_tabs[1]:
+    st.subheader("📝 Exam Room & Transcripts")
+    st.write("Launch a full-screen exam session or review your past results below.")
+
+    if st.button("🚀 Open Exam Room", use_container_width=True, type="primary"):
+        exam_dialog()
+
+    st.divider()
+    st.markdown("### 📜 Session Transcripts")
+
+    if st.session_state.test_history:
+        report_text = f"ACADEMIC TRANSCRIPT: {course or 'General'}\n" + "=" * 40 + "\n"
+        for h in st.session_state.test_history:
+            report_text += (
+                f"\nTopic: {h['topic']}\nFeedback:\n{h['feedback']}\n{'-' * 40}\n"
+            )
+        pdf_bytes = generate_pdf(report_text, "transcript.pdf")
+        st.download_button(
+            "📥 Download Academic Transcript (PDF)",
+            pdf_bytes,
+            "academic_transcript.pdf",
+            "application/pdf",
+        )
+        if st.button("🗑️ Clear Transcript Database"):
+            st.session_state.test_history = []
+            st.rerun()
+    else:
+        st.write("Complete an exam session to populate transcript options.")
+
 
 # ==================== TAB 1: LECTURE HALL ====================
 with classroom_tabs[0]:
@@ -758,115 +874,3 @@ Textbook Context:
 
                 except Exception as e:
                     st.error(f"Error playing audio: {e}")
-
-
-# ==================== TAB 2: EXAM ROOM ====================
-@st.dialog("📝 Practice Exam Room", width="large")
-def exam_dialog():
-    col1, col2 = st.columns([1, 2])
-
-    with col1:
-        st.markdown("### ⚙️ Exam Settings")
-        q_num = st.slider("Number of questions", 3, 20, 10, key="exam_dlg_questions")
-        if st.button("🚀 Generate Exam", use_container_width=True):
-            if not api_key:
-                st.error("Groq API Key required.")
-                return
-            llm = ChatGoogleGenerativeAI(model=selected_model, google_api_key=api_key)
-            all_topics = [h.get("topic", "") for h in st.session_state.test_history] + [
-                topic or "General"
-            ]
-            unique_topics = list(dict.fromkeys([t for t in all_topics if t]))
-            test_prompt = (
-                f"Generate a fresh {q_num}-question exam covering: {', '.join(unique_topics)}.\n"
-                "Make questions different from previous tests.\n"
-                "Format: Numbered questions with 4 clear MCQ options (A-D). Do NOT give answers."
-            )
-            try:
-                st.session_state.current_test = llm.invoke(test_prompt).content
-                st.session_state.test_feedback = None
-                st.rerun()
-            except Exception as e:
-                st.error(f"Error generating exam: {e}")
-
-        if st.session_state.current_test:
-            st.divider()
-            st.markdown("### ✏️ Your Answers")
-            student_ans = st.text_area(
-                "Enter answers (e.g. 1.A, 2.C ...):",
-                height=260,
-                key="exam_dlg_ans",
-            )
-            if st.button("📝 Submit for Grading", use_container_width=True):
-                if not api_key:
-                    st.error("Groq API Key required.")
-                    return
-                llm = ChatGoogleGenerativeAI(model=selected_model, google_api_key=api_key)
-                grading_prompt = f"""Grade this student's work professionally and provide corrections.
-Topic: {topic or "General"}
-Questions: {st.session_state.current_test}
-Student Answers: {student_ans}
-Provide:
-- Percentage score (0-100)
-- Letter grade (A-F)
-- Detailed feedback with corrections (explain right answers where wrong, strengths, weaknesses)
-"""
-                try:
-                    feedback = llm.invoke(grading_prompt).content
-                    st.session_state.test_history.append(
-                        {
-                            "topic": topic or "General",
-                            "test": st.session_state.current_test,
-                            "answer": student_ans,
-                            "feedback": feedback,
-                        }
-                    )
-                    st.session_state.test_feedback = feedback
-                    st.rerun()
-                except Exception as e:
-                    st.error(f"Error grading exam: {e}")
-
-            if st.button("🗑️ Clear & Start New Exam", use_container_width=True):
-                st.session_state.current_test = None
-                st.session_state.test_feedback = None
-                st.rerun()
-
-    with col2:
-        if st.session_state.test_feedback:
-            st.markdown("### 🎓 Assessment Results")
-            st.markdown(st.session_state.test_feedback)
-        elif st.session_state.current_test:
-            st.markdown("### 📋 Exam Questions")
-            st.markdown(st.session_state.current_test)
-        else:
-            st.info("Click **Generate Exam** on the left to begin your practice session.")
-
-
-with classroom_tabs[1]:
-    st.subheader("📝 Exam Room & Transcripts")
-    st.write("Launch a full-screen exam session or review your past results below.")
-
-    if st.button("🚀 Open Exam Room", use_container_width=True, type="primary"):
-        exam_dialog()
-
-    st.divider()
-    st.markdown("### 📜 Session Transcripts")
-
-    if st.session_state.test_history:
-        report_text = f"ACADEMIC TRANSCRIPT: {course or 'General'}\n" + "=" * 40 + "\n"
-        for h in st.session_state.test_history:
-            report_text += (
-                f"\nTopic: {h['topic']}\nFeedback:\n{h['feedback']}\n{'-' * 40}\n"
-            )
-        pdf_bytes = generate_pdf(report_text, "transcript.pdf")
-        st.download_button(
-            "📥 Download Academic Transcript (PDF)",
-            pdf_bytes,
-            "academic_transcript.pdf",
-            "application/pdf",
-        )
-        if st.button("🗑️ Clear Transcript Database"):
-            st.session_state.test_history = []
-            st.rerun()
-    else:
-        st.write("Complete an exam session to populate transcript options.")
