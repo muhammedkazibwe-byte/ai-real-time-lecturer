@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Titration Lab</title>
+<style>
+  :root{
+    --ink:#14303A; --lagoon:#1F7A74; --gold:#E9A23B; --terra:#C0502F; --cream:#FAF6EE;
+    --line:#d9d2c3; --card:#ffffff; --muted:#5b6f76;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:var(--ink);font-size:15px}
+  .wrap{max-width:1100px;margin:0 auto;padding:14px}
+  header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+  h1{font-size:20px;margin:0}
+  h2{font-size:14px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--lagoon)}
+  .grid{display:grid;grid-template-columns:330px 1fr;gap:14px}
+  @media(max-width:820px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+  button,select,input{font:inherit}
+  button{background:var(--lagoon);color:#fff;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:600}
+  button:hover:not(:disabled){filter:brightness(1.1)}
+  button:disabled{background:#b9c4c6;cursor:not-allowed}
+  button.alt{background:var(--ink)} button.gold{background:var(--gold);color:var(--ink)} button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  select,input[type=number],input[type=text]{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;color:var(--ink)}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+  .steps{list-style:none;padding:0;margin:0}
+  .steps li{padding:8px 10px;border-radius:8px;border:1px solid var(--line);margin-bottom:6px;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .steps li.done{background:#e7f3f1;border-color:#b6dbd6}
+  .steps li.now{border-color:var(--gold);box-shadow:0 0 0 2px #e9a23b40}
+  .num{display:inline-block;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;text-align:center;line-height:22px;font-size:12px;margin-right:6px}
+  .done .num{background:var(--lagoon)}
+  .readout{display:inline-block;background:var(--ink);color:#c7f7e5;font-family:ui-monospace,Menlo,monospace;padding:4px 10px;border-radius:6px;font-size:15px;min-width:88px;text-align:center}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+  th{background:#f1ebdd}
+  .hint{color:var(--muted);font-size:13px}
+  .msg{margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff7e6;border:1px solid #f1d49a;font-size:14px}
+  .ok{color:#14704a;font-weight:700} .bad{color:var(--terra);font-weight:700}
+  .stage{display:flex;justify-content:center}
+  svg text{font-family:inherit}
+  .drop{opacity:0}
+  .drop.fall{animation:fall .35s ease-in}
+  @keyframes fall{0%{opacity:1;transform:translateY(0)}100%{opacity:1;transform:translateY(46px)}}
+  details summary{cursor:pointer;font-weight:600}
+  .score{font-size:28px;font-weight:800;color:var(--lagoon)}
+  canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .tag{font-size:12px;background:#f1ebdd;border-radius:20px;padding:2px 8px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>🧪 Titration Lab: Acid vs Sodium Hydroxide</h1>
+      <div class="hint">Find the unknown concentration of an acid. Burette: NaOH 0.100 mol/L. Flask: 25.0 mL of acid.</div>
+    </div>
+    <div class="row">
+      <label class="hint">Acid:
+        <select id="acidSel">
+          <option value="1">HCl (monobasic)</option>
+          <option value="2">H₂SO₄ (dibasic)</option>
+        </select>
+      </label>
+      <button class="ghost" id="resetAll">↺ Start over (new unknown)</button>
+    </div>
+  </header>
+
+  <details class="card" open>
+    <summary>Aim, apparatus and procedure</summary>
+    <p><b>Aim:</b> To determine the concentration of an acid solution by titrating it against standard sodium hydroxide.</p>
+    <p><b>Apparatus:</b> 50 mL burette, 25 mL pipette, conical flask, white tile, indicator, standard NaOH, acid of unknown concentration, safety goggles.</p>
+    <p class="hint">Do a rough titration first (add 1 mL at a time). Then do accurate titrations, adding single drops near the end point. Repeat until two titres agree within 0.20 mL (concordant).</p>
+  </details>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>Apparatus</h2>
+        <div class="stage">
+          <svg id="stage" viewBox="0 0 300 545" width="300" height="545" aria-label="Burette above conical flask">
+            <defs>
+              <clipPath id="flaskClip"><path d="M132 372 L132 425 L82 505 Q78 528 100 530 L200 530 Q222 528 218 505 L168 425 L168 372 Z"/></clipPath>
+              <clipPath id="tubeClip"><rect x="138" y="10" width="24" height="300"/></clipPath>
+            </defs>
+            <rect x="60" y="530" width="180" height="10" rx="3" fill="#f3efe6" stroke="#d9d2c3"/>
+            <!-- burette -->
+            <rect x="138" y="10" width="24" height="300" fill="#f7fbfb" stroke="#4b5f66" stroke-width="1.5"/>
+            <rect id="liquidBur" x="139" y="310" width="22" height="0" fill="#bfe3ee" clip-path="url(#tubeClip)"/>
+            <line id="meniscus" x1="139" x2="161" y1="310" y2="310" stroke="#2f7f95" stroke-width="2" visibility="hidden"/>
+            <g id="ticks"></g>
+            <rect x="143" y="312" width="14" height="16" fill="#4b5f66"/>
+            <rect x="128" y="316" width="44" height="8" rx="3" fill="#C0502F"/>
+            <polygon points="147,328 153,328 150,350" fill="#4b5f66"/>
+            <circle id="drop" class="drop" cx="150" cy="354" r="3.5" fill="#7ec3d8"/>
+            <!-- flask -->
+            <path d="M132 372 L132 425 L82 505 Q78 528 100 530 L200 530 Q222 528 218 505 L168 425 L168 372 Z" fill="#f4fafb" stroke="#4b5f66" stroke-width="1.8"/>
+            <rect id="liquidFlask" x="70" y="500" width="160" height="40" fill="#dcecf0" fill-opacity="0" clip-path="url(#flaskClip)"/>
+          </svg>
+        </div>
+        <div class="row" style="justify-content:center">
+          Burette reading: <span class="readout" id="reading">—</span>
+        </div>
+        <div class="row" style="justify-content:center" id="phRow">
+          pH meter: <span class="readout" id="phOut">—</span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>Procedure</h2>
+        <ul class="steps" id="steps">
+          <li id="s1"><span><span class="num">1</span>Fill the burette with NaOH</span><button id="b1">Fill burette</button></li>
+          <li id="s2"><span><span class="num">2</span>Pipette 25.0 mL of acid into the flask</span><button id="b2">Pipette acid</button></li>
+          <li id="s3"><span><span class="num">3</span>Add 2 to 3 drops of indicator</span>
+            <span class="row" style="margin:0">
+              <select id="indSel">
+                <option value="none">Choose indicator…</option>
+                <option value="pp">Phenolphthalein</option>
+                <option value="mo">Methyl orange</option>
+                <option value="lit">Litmus</option>
+              </select>
+              <button id="b3">Add drops</button>
+            </span></li>
+          <li id="s4"><span><span class="num">4</span>Titrate: run NaOH into the flask</span>
+            <span class="row" style="margin:0">
+              <button id="a1" class="alt">+1 mL</button>
+              <button id="a2" class="alt">+0.5 mL</button>
+              <button id="a3" class="gold">1 drop</button>
+              <button id="a4" class="alt" title="Hold to run the tap">Hold: tap ▶</button>
+            </span></li>
+          <li id="s5"><span><span class="num">5</span>Stop at the end point and record</span>
+            <span class="row" style="margin:0"><button id="b5">Record result</button><button id="b6" class="ghost">New trial</button></span></li>
+        </ul>
+        <div class="msg" id="msg">Welcome! Start with step 1. Wear your goggles in a real lab.</div>
+        <label class="hint" style="display:block;margin-top:8px"><input type="checkbox" id="showPH" checked> Show pH meter and curve (A-level extension)</label>
+      </div>
+
+      <div class="card" id="phCard">
+        <h2>pH curve for the current trial</h2>
+        <canvas id="chart" width="640" height="300"></canvas>
+      </div>
+
+      <div class="card">
+        <h2>Results table</h2>
+        <table id="tbl">
+          <thead><tr><th>Trial</th><th>Initial (mL)</th><th>Final (mL)</th><th>Titre (mL)</th><th>Note</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="hint" id="concNote">Record at least 3 trials (1 rough + 2 accurate).</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="calcCard">
+    <h2>Calculations</h2>
+    <p class="hint">Equation: <b id="eqn"></b>. Use the mean of your concordant accurate titres. Show moles using n = C × V ÷ 1000.</p>
+    <div class="row"><label>Mean titre (mL) <input id="c0" type="number" step="0.01" style="width:110px"></label>
+      <label>Moles of NaOH (mol) <input id="c1" type="number" step="any" style="width:130px"></label></div>
+    <div class="row"><label>Moles of acid in 25.0 mL (mol) <input id="c2" type="number" step="any" style="width:130px"></label>
+      <label>Concentration of acid (mol/L) <input id="c3" type="number" step="any" style="width:130px"></label></div>
+    <div class="row"><button id="check">Check my work</button><button class="ghost" id="reveal" disabled>Show worked solution</button></div>
+    <div id="feedback"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const Cb = 0.100, Va = 25.0, Kw = 1e-14;
+  const $ = id => document.getElementById(id);
+  const cap = 50;
+  let S;
+
+  const INDS = {
+    none:{name:"no indicator"},
+    pp:{name:"phenolphthalein", lo:8.2, hi:10.0, c1:[225,238,240], c2:[233,64,140]},
+    mo:{name:"methyl orange", lo:3.1, hi:4.4, c1:[222,52,40], c2:[246,200,40]},
+    lit:{name:"litmus", lo:5.0, hi:8.0, c1:[210,58,58], c2:[72,92,205]}
+  };
+
+  function newState(){
+    const n = +$("acidSel").value;
+    const Veq = Math.round((18 + Math.random()*14) * 20) / 20;
+    return { n, Veq, Ca: Cb*Veq/(n*Va), burFilled:false, init:null, added:0,
+             flask:false, ind:"none", indAdded:false, trialDone:false, trials:[], pts:[], checked:false };
+  }
+
+  function pHat(Vb){
+    const Vt = (Va + Vb)/1000;
+    const x = (Cb*Vb/1000 - S.n*S.Ca*Va/1000)/Vt;      // [OH-] excess (negative = acid excess)
+    const h = (-x + Math.sqrt(x*x + 4*Kw))/2;
+    return -Math.log10(h);
+  }
+  const lerp = (a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+  function flaskColor(){
+    const ind = INDS[S.ind];
+    if(!S.flask) return null;
+    if(!S.indAdded || S.ind==="none") return [220,236,240];
+    const p = pHat(S.added);
+    const t = Math.min(1, Math.max(0, (p-ind.lo)/(ind.hi-ind.lo)));
+    return lerp(ind.c1, ind.c2, t);
+  }
+  const reading = () => S.init + S.added;
+  const rd = v => (Math.round(v*20)/20);
+
+  // --- build burette ticks ---
+  (function(){
+    let g = "";
+    for(let i=0;i<=50;i++){
+      const y = 10 + i*6, big = i%5===0;
+      g += `<line x1="${big?126:132}" x2="138" y1="${y}" y2="${y}" stroke="#4b5f66" stroke-width="${big?1.4:.7}"/>`;
+      if(big) g += `<text x="122" y="${y+4}" font-size="10" text-anchor="end" fill="#14303A">${i}</text>`;
+    }
+    $("ticks").innerHTML = g;
+  })();
+
+  function setMsg(t, cls){ $("msg").innerHTML = cls ? `<span class="${cls}">${t}</span>` : t; }
+
+  function render(){
+    // burette
+    if(S.burFilled){
+      const y = 10 + reading()*6;
+      $("liquidBur").setAttribute("y", y);
+      $("liquidBur").setAttribute("height", 310 - y);
+      $("meniscus").setAttribute("y1", y); $("meniscus").setAttribute("y2", y);
+      $("meniscus").setAttribute("visibility","visible");
+      $("reading").textContent = rd(reading()).toFixed(2) + " mL";
+    } else {
+      $("liquidBur").setAttribute("height", 0);
+      $("meniscus").setAttribute("visibility","hidden");
+      $("reading").textContent = "—";
+    }
+    // flask
+    const col = flaskColor(), lf = $("liquidFlask");
+    if(S.flask){
+      const level = 500 - Math.min(S.added,50)/50*18;
+      lf.setAttribute("y", level); lf.setAttribute("height", 540 - level);
+      lf.setAttribute("fill", `rgb(${col.join(",")})`);
+      lf.setAttribute("fill-opacity", (S.indAdded && S.ind!=="none") ? 0.85 : 0.6);
+    } else lf.setAttribute("fill-opacity", 0);
+    // pH
+    $("phOut").textContent = S.flask ? pHat(S.added).toFixed(2) : "—";
+    // steps
+    const done = [S.burFilled, S.flask, S.indAdded, S.trialDone, S.trialDone];
+    const nowIdx = !S.burFilled?0 : !S.flask?1 : !S.indAdded?2 : !S.trialDone?3 : 4;
+    ["s1","s2","s3","s4","s5"].forEach((id,i)=>{
+      const li = $(id); li.className = (i<3 && done[i]) || (i===3 && S.trialDone) ? "done" : (i===nowIdx ? "now":"");
+    });
+    $("b1").disabled = S.burFilled;
+    $("b2").disabled = !S.burFilled || S.flask;
+    $("b3").disabled = !S.flask || S.indAdded; $("indSel").disabled = S.indAdded;
+    const canAdd = S.burFilled && S.flask && S.indAdded && !S.trialDone;
+    ["a1","a2","a3","a4"].forEach(id=>$(id).disabled = !canAdd);
+    $("b5").disabled = !(canAdd && S.added>0);
+    $("b6").disabled = !S.trialDone;
+    // pH display toggle
+    const show = $("showPH").checked;
+    $("phRow").style.display = show ? "" : "none"; $("phCard").style.display = show ? "" : "none";
+    drawChart();
+  }
+
+  function drawChart(){
+    const c = $("chart"), g = c.getContext("2d"), W = c.width, H = c.height;
+    g.clearRect(0,0,W,H);
+    const L=46, R=14, T=14, B=36, pw=W-L-R, ph=H-T-B;
+    const X = v => L + v/50*pw, Y = p => T + (14-p)/14*ph;
+    g.strokeStyle="#e5dfd0"; g.fillStyle="#5b6f76"; g.font="12px sans-serif"; g.lineWidth=1;
+    for(let p=0;p<=14;p+=2){ g.beginPath(); g.moveTo(L,Y(p)); g.lineTo(W-R,Y(p)); g.stroke(); g.textAlign="right"; g.fillText(p, L-6, Y(p)+4); }
+    for(let v=0;v<=50;v+=10){ g.textAlign="center"; g.fillText(v, X(v), H-18); }
+    g.fillStyle="#14303A"; g.textAlign="center"; g.fillText("Volume of NaOH added (mL)", L+pw/2, H-3);
+    g.save(); g.translate(12, T+ph/2); g.rotate(-Math.PI/2); g.fillText("pH", 0, 0); g.restore();
+    g.strokeStyle="#14303A"; g.strokeRect(L,T,pw,ph);
+    if(S.pts.length){
+      g.strokeStyle="#1F7A74"; g.lineWidth=2.5; g.beginPath();
+      S.pts.forEach((pt,i)=>{ i? g.lineTo(X(pt[0]),Y(pt[1])) : g.moveTo(X(pt[0]),Y(pt[1])); });
+      g.stroke();
+      const last = S.pts[S.pts.length-1];
+      g.fillStyle="#E9A23B"; g.beginPath(); g.arc(X(last[0]),Y(last[1]),5,0,7); g.fill();
+    }
+  }
+
+  function dripAnim(){
+    const d = $("drop"); d.classList.remove("fall"); void d.getBoundingClientRect(); d.classList.add("fall");
+  }
+
+  function add(v){
+    if(S.trialDone) return;
+    const room = cap - S.init - S.added;
+    if(room <= 0){ setMsg("The burette is empty. Record your result or start a new trial.", "bad"); return; }
+    S.added = Math.min(S.added + v, cap - S.init);
+    S.pts.push([S.added, pHat(S.added)]);
+    dripAnim(); render();
+    const col = flaskColor();
+    const p = pHat(S.added);
+    if(S.ind!=="none"){
+      const ind = INDS[S.ind];
+      const t = (p-ind.lo)/(ind.hi-ind.lo);
+      if(t>0.15 && t<1 && S.ind!=="lit") setMsg("The colour is starting to change. Add drops slowly and keep swirling!");
+      else if(t>=1 || (S.ind==="lit"&&t>=1)) setMsg("The colour has changed permanently. If it stays, record your result.");
+    }
+  }
+
+  // ---- step handlers ----
+  $("b1").onclick = ()=>{ S.burFilled = true; S.init = Math.round(Math.random()*20)/20; S.added=0; setMsg(`Burette filled with 0.100 mol/L NaOH. Initial reading ≈ ${rd(S.init).toFixed(2)} mL. Now pipette the acid.`); render(); };
+  $("b2").onclick = ()=>{ S.flask = true; S.added=0; S.pts=[[0,pHat(0)]]; setMsg("25.0 mL of acid is in the flask. The solution is colourless. Choose an indicator and add drops."); render(); };
+  $("b3").onclick = ()=>{
+    S.ind = $("indSel").value;
+    if(S.ind==="none"){ setMsg("Please choose an indicator first. Without one you cannot see the end point.","bad"); return; }
+    S.indAdded = true;
+    setMsg(`Added ${INDS[S.ind].name}. Start titrating. For the rough titration add 1 mL at a time.`); render();
+  };
+  $("a1").onclick = ()=>add(1); $("a2").onclick = ()=>add(0.5); $("a3").onclick = ()=>add(0.05);
+  let tapTimer=null;
+  const startTap=()=>{ if($("a4").disabled||tapTimer) return; tapTimer=setInterval(()=>add(0.1),110); };
+  const stopTap=()=>{ clearInterval(tapTimer); tapTimer=null; };
+  const a4=$("a4"); a4.addEventListener("pointerdown",startTap);
+  ["pointerup","pointerleave","pointercancel"].forEach(e=>a4.addEventListener(e,stopTap));
+
+  $("b5").onclick = ()=>{
+    stopTap();
+    const init = rd(S.init), fin = rd(S.init + S.added), t = +(fin - init).toFixed(2);
+    const idx = S.trials.length;
+    S.trials.push({init, fin, t, rough: idx===0, off: Math.abs(S.added - S.Veq)});
+    S.trialDone = true;
+    setMsg(`Trial ${idx+1} recorded: titre = ${t.toFixed(2)} mL.` + (idx===0 ? " This was your rough titration. Next, aim to add drops near " + Math.max(0,(t-1.5)).toFixed(1) + " mL." : ""));
+    renderTable(); render();
+  };
+  $("b6").onclick = ()=>{
+    if(S.trials.length>=6){ setMsg("You have done 6 trials. Complete the calculations below.","bad"); return; }
+    S.burFilled=true; S.init=Math.round(Math.random()*20)/20; S.added=0;
+    S.flask=true; S.indAdded=false; S.trialDone=false; S.pts=[[0,pHat(0)]];
+    setMsg("Burette refilled and a fresh 25.0 mL of acid pipetted. Add indicator to begin.");
+    render();
+  };
+
+  function concordant(){
+    const acc = S.trials.filter(t=>!t.rough);
+    for(let i=0;i<acc.length;i++) for(let j=i+1;j<acc.length;j++)
+      if(Math.abs(acc[i].t-acc[j].t) <= 0.20+1e-9) return {mean:(acc[i].t+acc[j].t)/2, a:acc[i], b:acc[j]};
+    return null;
+  }
+  function renderTable(){
+    const tb = $("tbl").querySelector("tbody");
+    const cc = concordant();
+    tb.innerHTML = S.trials.map((t,i)=>{
+      const isC = cc && (t===cc.a || t===cc.b);
+      return `<tr><td>${i+1}</td><td>${t.init.toFixed(2)}</td><td>${t.fin.toFixed(2)}</td><td><b>${t.t.toFixed(2)}</b></td><td>${t.rough?'<span class="tag">rough</span>':(isC?'<span class="tag" style="background:#d7efe9">concordant ✓</span>':'')}</td></tr>`;
+    }).join("");
+    $("concNote").innerHTML = cc ? `Concordant titres found. Mean titre = <b>${cc.mean.toFixed(2)} mL</b>.` :
+      (S.trials.length<3 ? "Record at least 3 trials (1 rough + 2 accurate)." : "No two accurate titres agree within 0.20 mL yet. Do another trial, adding drops slowly near the end point.");
+  }
+
+  // ---- calculations ----
+  $("check").onclick = ()=>{
+    const cc = concordant(), f = $("feedback"), lines=[];
+    if(!cc){ f.innerHTML = '<div class="msg"><span class="bad">You need two concordant accurate titres first</span> (within 0.20 mL, not counting the rough one).</div>'; return; }
+    const get = id => parseFloat($(id).value);
+    const [m,nb,na,ca] = ["c0","c1","c2","c3"].map(get);
+    const okRel = (a,b,tol) => isFinite(a) && Math.abs(a-b) <= Math.abs(b)*tol;
+    const expMean = cc.mean, expNb = Cb*expMean/1000, expNa = expNb/S.n, expCa = expNa/(Va/1000);
+    let calc = 0;
+    const chk = (ok,label,good,bad)=>{ lines.push(`<div>${ok?'<span class="ok">✔</span>':'<span class="bad">✘</span>'} <b>${label}</b>: ${ok?good:bad}</div>`); if(ok) calc++; };
+    chk(isFinite(m)&&Math.abs(m-expMean)<=0.03,"Mean titre",`${expMean.toFixed(2)} mL`,"Average only the concordant accurate titres. Leave out the rough one.");
+    chk(okRel(nb,expNb,0.02),"Moles of NaOH","moles = 0.100 × titre ÷ 1000","Use n = C × V ÷ 1000 with V in mL and C = 0.100 mol/L.");
+    chk(okRel(na,expNa,0.02),"Moles of acid", S.n===1?"1 mol NaOH reacts with 1 mol HCl":"1 mol H₂SO₄ reacts with 2 mol NaOH, so halve the moles of NaOH", S.n===1?"The mole ratio is 1 : 1.":"H₂SO₄ is dibasic: the ratio acid : NaOH is 1 : 2.");
+    chk(okRel(ca,expCa,0.02),"Concentration","C = moles ÷ 0.0250 L","Divide moles of acid by 0.0250 L (the 25.0 mL pipette volume).");
+    // score
+    const trialsPts = S.trials.length>=3 ? 10 : 0;
+    const meanErr = Math.abs(cc.mean - S.Veq);
+    const accPts = meanErr<=0.20 ? 30 : meanErr<=0.50 ? 15 : 0;
+    const score = 30 + accPts + Math.round(calc/4*30) + trialsPts;
+    S.checked = true; S.expCa = expCa; S.expMean = expMean; S.expNb = expNb; S.expNa = expNa;
+    $("reveal").disabled = false;
+    f.innerHTML = `<div class="msg">${lines.join("")}
+      <div style="margin-top:8px">Titration accuracy: your mean titre is <b>${meanErr.toFixed(2)} mL</b> from the true end point.</div>
+      <div style="margin-top:8px">Lab score: <span class="score">${score}/100</span>
+      <div class="hint">30 concordant results + 30 accuracy + 30 calculations + 10 for 3 or more trials</div></div></div>
+      <div id="worked"></div>`;
+  };
+  $("reveal").onclick = ()=>{
+    if(!S.checked) return;
+    const A = S.n===1 ? "HCl" : "H₂SO₄";
+    $("worked").innerHTML = `<div class="msg"><b>Worked solution</b><br>
+      Mean titre = ${S.expMean.toFixed(2)} mL<br>
+      Moles of NaOH = 0.100 × ${S.expMean.toFixed(2)} ÷ 1000 = ${S.expNb.toExponential(3)} mol<br>
+      Moles of ${A} = ${S.n===1 ? S.expNb.toExponential(3) : S.expNb.toExponential(3)+" ÷ 2"} = ${S.expNa.toExponential(3)} mol<br>
+      Concentration = ${S.expNa.toExponential(3)} ÷ 0.0250 = <b>${S.expCa.toFixed(4)} mol/L</b><br>
+      <span class="hint">The true concentration was ${S.Ca.toFixed(4)} mol/L.</span></div>`;
+  };
+
+  function setEq(){ $("eqn").innerHTML = S.n===1 ? "HCl + NaOH → NaCl + H₂O (1 : 1)" : "H₂SO₄ + 2NaOH → Na₂SO₄ + 2H₂O (1 : 2)"; }
+  function init(){
+    S = newState(); setEq();
+    ["c0","c1","c2","c3"].forEach(i=>$(i).value="");
+    $("feedback").innerHTML=""; $("reveal").disabled = true; $("indSel").value="none";
+    $("tbl").querySelector("tbody").innerHTML=""; $("concNote").textContent="Record at least 3 trials (1 rough + 2 accurate).";
+    setMsg("Welcome! Start with step 1. Wear your goggles in a real lab.");
+    render();
+  }
+  $("resetAll").onclick = init; $("acidSel").onchange = init; $("showPH").onchange = render;
+  init();
+})();
+</script>
+</body>
+</html>

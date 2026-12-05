@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Electric Circuits Lab</title>
+<style>
+  :root{--ink:#14303A;--lagoon:#1F7A74;--gold:#E9A23B;--terra:#C0502F;--cream:#FAF6EE;--line:#d9d2c3;--muted:#5b6f76}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:var(--ink);font-size:15px}
+  .wrap{max-width:1100px;margin:0 auto;padding:14px}
+  h1{font-size:20px;margin:0 0 4px} h2{font-size:14px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--lagoon)}
+  .hint{color:var(--muted);font-size:13px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+  .grid{display:grid;grid-template-columns:1.15fr 1fr;gap:14px}
+  @media(max-width:820px){.grid{grid-template-columns:1fr}}
+  button,select,input{font:inherit}
+  button{background:var(--lagoon);color:#fff;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:600}
+  button:hover:not(:disabled){filter:brightness(1.1)} button:disabled{background:#b9c4c6;cursor:not-allowed}
+  button.alt{background:var(--ink)} button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  select,input[type=number]{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;color:var(--ink)}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+  .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+  .tab{background:#fff;color:var(--ink);border:1px solid var(--line)} .tab.on{background:var(--ink);color:#fff}
+  canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fcfbf7;display:block}
+  .meters{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .meter{flex:1;min-width:120px;background:var(--ink);color:#c7f7e5;border-radius:10px;padding:8px 10px;text-align:center}
+  .meter b{display:block;font-family:ui-monospace,Menlo,monospace;font-size:22px}
+  .meter span{font-size:12px;color:#9fc9c2}
+  table{border-collapse:collapse;width:100%;font-size:14px} th,td{border:1px solid var(--line);padding:6px 8px;text-align:center} th{background:#f1ebdd}
+  .msg{margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff7e6;border:1px solid #f1d49a;font-size:14px}
+  .ok{color:#14704a;font-weight:700}.bad{color:var(--terra);font-weight:700}
+  input[type=range]{width:100%;accent-color:var(--lagoon)}
+  .hide{display:none}
+  .score{font-size:26px;font-weight:800;color:var(--lagoon)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>⚡ Electric Circuits Lab</h1>
+  <div class="hint" style="margin-bottom:10px">Build circuits, read the ammeter and voltmeter, and discover Ohm's law yourself.</div>
+  <div class="tabs">
+    <button class="tab on" id="tabOhm">1. Ohm's Law</button>
+    <button class="tab" id="tabSP">2. Series &amp; Parallel</button>
+  </div>
+
+  <!-- ===== MODE 1 ===== -->
+  <div id="ohm">
+    <div class="grid">
+      <div class="card">
+        <h2>Circuit</h2>
+        <canvas id="cv1" width="560" height="300"></canvas>
+        <div class="meters">
+          <div class="meter"><span>Voltmeter (V)</span><b id="vm1">0.00</b></div>
+          <div class="meter"><span>Ammeter (mA)</span><b id="am1">0.0</b></div>
+        </div>
+        <div class="row"><label>Component under test:
+          <select id="comp"><option value="res">Unknown resistor</option><option value="lamp">Filament lamp</option></select></label></div>
+        <label class="hint">Supply voltage: <b id="vlab">0.0 V</b></label>
+        <input type="range" id="vs" min="0" max="12" step="0.5" value="0">
+        <div class="row"><button id="rec">＋ Record reading</button><button class="ghost" id="clr">Clear table</button></div>
+      </div>
+      <div>
+        <div class="card"><h2>Readings</h2>
+          <table id="t1"><thead><tr><th>#</th><th>V (volts)</th><th>I (mA)</th><th>V ÷ I (Ω)</th></tr></thead><tbody></tbody></table>
+        </div>
+        <div class="card"><h2>Graph: V against I</h2>
+          <canvas id="gr" width="560" height="320"></canvas>
+          <div class="hint" id="gnote">Record at least 5 readings (include 0 V and 12 V) to see the graph.</div>
+        </div>
+      </div>
+    </div>
+    <div class="card"><h2>Your conclusions</h2>
+      <div id="qRes">
+        <div class="row"><label>Gradient of the line = resistance R (Ω) <input type="number" id="qR" step="0.1" style="width:110px"></label>
+        <button id="chkR">Check</button></div>
+      </div>
+      <div id="qLamp" class="hide">
+        <div class="row"><label>Does the lamp obey Ohm's law? <select id="qOhm"><option value="">Choose…</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+        <label>Why? <select id="qWhy"><option value="">Choose…</option><option value="a">V/I stays constant</option><option value="b">V/I increases as current increases (filament heats up)</option><option value="c">Current is independent of voltage</option></select></label>
+        <button id="chkL">Check</button></div>
+      </div>
+      <div id="fb1"></div>
+    </div>
+  </div>
+
+  <!-- ===== MODE 2 ===== -->
+  <div id="sp" class="hide">
+    <div class="grid">
+      <div class="card">
+        <h2>Circuit (6 V battery)</h2>
+        <canvas id="cv2" width="560" height="300"></canvas>
+        <div class="meters">
+          <div class="meter"><span>Ammeter, total (mA)</span><b id="amT">0</b></div>
+          <div class="meter"><span>V across R₁</span><b id="v1">0.00</b></div>
+          <div class="meter"><span>V across R₂</span><b id="v2">0.00</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Set up</h2>
+        <div class="row"><label>R₁ <select id="r1"></select></label><label>R₂ <select id="r2"></select></label></div>
+        <div class="row"><label>Arrangement
+          <select id="arr"><option value="series">Series</option><option value="par">Parallel</option></select></label></div>
+        <p class="hint">Predict first, then test: what is the total resistance of the combination?</p>
+        <div class="row"><label>My prediction R<sub>total</sub> (Ω) <input type="number" id="pred" step="0.1" style="width:110px"></label>
+        <button id="chkP">Test my prediction</button></div>
+        <div id="fb2"></div>
+        <table id="t2" style="margin-top:10px"><thead><tr><th>R₁</th><th>R₂</th><th>Arrangement</th><th>Measured R<sub>total</sub> (V ÷ I)</th></tr></thead><tbody></tbody></table>
+        <div class="hint">Try both arrangements with different pairs. Can you spot the rules?</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $ = id=>document.getElementById(id);
+  const P = {ink:"#14303A", lag:"#1F7A74", gold:"#E9A23B", terra:"#C0502F"};
+  const RS = [10,22,33,47,68,100,150,220];
+  const pick = ()=>RS[Math.floor(Math.random()*RS.length)];
+  let mode = "ohm", Rx = 47, rows = [], noise = {}, t0 = performance.now(), pos = 0;
+
+  // ---------- helpers ----------
+  // Lamp: I(mA) = 80 * V^0.55  (curved, non-ohmic)
+  const lampImA = V => V<=0 ? 0 : 80*Math.pow(V,0.55);
+  const resImA = V => V/Rx*1000;
+  const curImA = V => $("comp").value==="lamp" ? lampImA(V) : resImA(V);
+
+  function drawWire(g, pts, lw){ g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.lineWidth=lw||3; g.strokeStyle="#4b5f66"; g.stroke(); }
+  function drawRes(g,x,y,w,h,label,vert){
+    g.save(); g.translate(x,y); if(vert) g.rotate(Math.PI/2);
+    g.fillStyle="#fff"; g.strokeStyle=P.ink; g.lineWidth=2.5; g.fillRect(-w/2,-h/2,w,h); g.strokeRect(-w/2,-h/2,w,h);
+    g.restore();
+    g.fillStyle=P.ink; g.font="bold 13px sans-serif"; g.textAlign="center"; g.fillText(label, vert? x+34 : x, vert? y+5 : y-h/2-6);
+  }
+  function drawMeter(g,x,y,letter,col){
+    g.beginPath(); g.arc(x,y,17,0,7); g.fillStyle="#fff"; g.fill(); g.lineWidth=2.5; g.strokeStyle=col; g.stroke();
+    g.fillStyle=col; g.font="bold 16px sans-serif"; g.textAlign="center"; g.fillText(letter,x,y+6);
+  }
+  function drawBattery(g,x,y){
+    g.fillStyle="#FAF6EE"; g.fillRect(x-12,y-24,24,48);
+    g.strokeStyle=P.ink; g.lineWidth=3;
+    g.beginPath(); g.moveTo(x-16,y-8); g.lineTo(x+16,y-8); g.stroke();
+    g.lineWidth=6; g.beginPath(); g.moveTo(x-9,y+8); g.lineTo(x+9,y+8); g.stroke();
+    g.fillStyle=P.ink; g.font="12px sans-serif"; g.textAlign="left"; g.fillText("+", x+20, y-4); g.fillText("−", x+20, y+14);
+  }
+  function drawLamp(g,x,y,glow){
+    if(glow>0){ const gr=g.createRadialGradient(x,y,4,x,y,46); gr.addColorStop(0,`rgba(255,200,60,${Math.min(.85,glow)})`); gr.addColorStop(1,"rgba(255,200,60,0)"); g.fillStyle=gr; g.fillRect(x-50,y-50,100,100); }
+    g.beginPath(); g.arc(x,y,20,0,7); g.fillStyle="#fff"; g.fill(); g.lineWidth=2.5; g.strokeStyle=P.ink; g.stroke();
+    g.beginPath(); g.moveTo(x-14,y+14); g.lineTo(x+14,y-14); g.moveTo(x-14,y-14); g.lineTo(x+14,y+14); g.stroke();
+  }
+  // dots travelling along a polyline
+  function polyLen(p){ let L=0; for(let i=1;i<p.length;i++) L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]); return L; }
+  function at(p,d){ let L=polyLen(p); d=((d%L)+L)%L; for(let i=1;i<p.length;i++){ const s=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]); if(d<=s){ const t=d/s; return [p[i-1][0]+(p[i][0]-p[i-1][0])*t, p[i-1][1]+(p[i][1]-p[i-1][1])*t]; } d-=s; } return p[p.length-1]; }
+  function dots(g,p,mA,t){
+    if(mA<=0.05) return;
+    const L=polyLen(p), n=Math.max(2,Math.round(L/26)), speed=Math.min(160, 18+mA*0.5);
+    g.fillStyle=P.gold;
+    for(let i=0;i<n;i++){ const q=at(p, i*L/n + t*speed); g.beginPath(); g.arc(q[0],q[1],3.3,0,7); g.fill(); }
+  }
+
+  // ---------- MODE 1 circuit ----------
+  function drawOhm(t){
+    const c=$("cv1"), g=c.getContext("2d"); g.clearRect(0,0,c.width,c.height);
+    const V=+$("vs").value, I=curImA(V);
+    // loop: battery left, ammeter top, component right, return bottom. Voltmeter across component.
+    const loop=[[70,150],[70,50],[250,50],[470,50],[470,250],[70,250],[70,150]];
+    drawWire(g,[[70,150],[70,50],[200,50]]); drawWire(g,[[240,50],[470,50],[470,110]]);
+    drawWire(g,[[470,190],[470,250],[70,250],[70,174]]);
+    drawBattery(g,70,150);
+    drawMeter(g,220,50,"A",P.terra);
+    if($("comp").value==="lamp") drawLamp(g,470,150,I/700); else drawRes(g,470,150,80,26,"R",true);
+    // voltmeter in parallel across component
+    drawWire(g,[[470,70],[520,70],[520,120]]); drawWire(g,[[520,180],[520,230],[470,230]]);
+    drawMeter(g,520,150,"V",P.lag);
+    g.fillStyle=P.ink; g.font="12px sans-serif"; g.textAlign="center"; g.fillText("variable supply", 70, 280);
+    dots(g,loop,I,t);
+  }
+  function readMeters(V){
+    const I=curImA(V);
+    return { V:+V.toFixed(2), I: +(I*(1+(noise[V]||0))).toFixed(1) };
+  }
+  function updOhm(){
+    const V=+$("vs").value; $("vlab").textContent=V.toFixed(1)+" V";
+    const m=readMeters(V); $("vm1").textContent=m.V.toFixed(2); $("am1").textContent=m.I.toFixed(1);
+  }
+  function renderRows(){
+    const tb=$("t1").querySelector("tbody");
+    tb.innerHTML = rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.V.toFixed(2)}</td><td>${r.I.toFixed(1)}</td><td>${r.I>0?(r.V/(r.I/1000)).toFixed(1):"—"}</td></tr>`).join("");
+    drawGraph();
+  }
+  function drawGraph(){
+    const c=$("gr"), g=c.getContext("2d"), W=c.width, H=c.height; g.clearRect(0,0,W,H);
+    const L=54,R=16,T=14,B=40,pw=W-L-R,ph=H-T-B;
+    const maxI=Math.max(100, ...rows.map(r=>r.I))*1.1, maxV=12.5;
+    const X=i=>L+i/maxI*pw, Y=v=>T+(1-v/maxV)*ph;
+    g.strokeStyle="#e5dfd0"; g.fillStyle="#5b6f76"; g.font="12px sans-serif"; g.lineWidth=1;
+    for(let v=0;v<=12;v+=2){ g.beginPath(); g.moveTo(L,Y(v)); g.lineTo(W-R,Y(v)); g.stroke(); g.textAlign="right"; g.fillText(v,L-6,Y(v)+4); }
+    const step = maxI>400?100: maxI>200?50:25;
+    for(let i=0;i<=maxI;i+=step){ g.beginPath(); g.moveTo(X(i),T); g.lineTo(X(i),T+ph); g.stroke(); g.textAlign="center"; g.fillText(i,X(i),H-22); }
+    g.fillStyle=P.ink; g.fillText("Current I (mA)", L+pw/2, H-6);
+    g.save(); g.translate(13,T+ph/2); g.rotate(-Math.PI/2); g.fillText("Voltage V (V)",0,0); g.restore();
+    g.strokeStyle=P.ink; g.strokeRect(L,T,pw,ph);
+    const pts=[...rows].sort((a,b)=>a.V-b.V);
+    if(pts.length>=2 && $("comp").value==="lamp"){ g.strokeStyle="#1F7A7466"; g.lineWidth=2; g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(X(p.I),Y(p.V)):g.moveTo(X(p.I),Y(p.V))); g.stroke(); }
+    if(pts.length>=3 && $("comp").value==="res"){   // best-fit through origin
+      let sxy=0,sxx=0; pts.forEach(p=>{sxy+=p.I*p.V;sxx+=p.I*p.I;}); const k=sxy/sxx;
+      g.strokeStyle=P.lag; g.lineWidth=2.5; g.beginPath(); g.moveTo(X(0),Y(0)); g.lineTo(X(maxI),Y(Math.min(maxV,k*maxI))); g.stroke();
+    }
+    g.fillStyle=P.terra; pts.forEach(p=>{ g.beginPath(); g.arc(X(p.I),Y(p.V),4.5,0,7); g.fill(); });
+    $("gnote").textContent = rows.length<5 ? "Record at least 5 readings (include 0 V and 12 V) to see the graph." : ($("comp").value==="res" ? "The points lie on a straight line through the origin. The gradient (ΔV ÷ ΔI) is the resistance." : "The points form a curve, so V ÷ I is not constant.");
+  }
+  function newOhm(){ Rx=pick(); rows=[]; noise={}; for(let v=0;v<=12;v+=0.5) noise[v]=(Math.random()-.5)*0.02; $("fb1").innerHTML=""; $("qR").value=""; renderRows(); updOhm(); }
+  $("vs").oninput=updOhm;
+  $("rec").onclick=()=>{ const V=+$("vs").value; if(rows.some(r=>r.V===V)){ $("fb1").innerHTML='<div class="msg">You already recorded this voltage. Try a different setting.</div>'; return; } rows.push(readMeters(V)); renderRows(); $("fb1").innerHTML=""; };
+  $("clr").onclick=()=>{ rows=[]; renderRows(); };
+  $("comp").onchange=()=>{ $("qRes").classList.toggle("hide",$("comp").value==="lamp"); $("qLamp").classList.toggle("hide",$("comp").value!=="lamp"); rows=[]; $("fb1").innerHTML=""; renderRows(); updOhm(); };
+  $("chkR").onclick=()=>{
+    const v=parseFloat($("qR").value);
+    if(rows.length<5){ $("fb1").innerHTML='<div class="msg">Record at least 5 readings first.</div>'; return; }
+    const err=Math.abs(v-Rx)/Rx;
+    let sc = err<=0.05?100: err<=0.10?70: err<=0.2?40:10;
+    $("fb1").innerHTML = isFinite(v)? `<div class="msg">${err<=0.05?'<span class="ok">✔ Correct!</span>':'<span class="bad">✘ Not quite.</span>'} Your value: ${v} Ω. The resistor is <b>${Rx} Ω</b> (${(err*100).toFixed(1)}% off).
+      ${err<=0.05?"":"<br>Hint: read two points far apart on the line and use gradient = ΔV ÷ ΔI, with I converted to amps (mA ÷ 1000)."}
+      <div style="margin-top:6px">Score: <span class="score">${sc}/100</span></div></div>` : '<div class="msg">Enter a number first.</div>';
+  };
+  $("chkL").onclick=()=>{
+    if(rows.length<5){ $("fb1").innerHTML='<div class="msg">Record at least 5 readings first.</div>'; return; }
+    const a=$("qOhm").value, b=$("qWhy").value; if(!a||!b){ $("fb1").innerHTML='<div class="msg">Answer both questions.</div>'; return; }
+    const good = a==="no" && b==="b";
+    $("fb1").innerHTML=`<div class="msg">${good?'<span class="ok">✔ Correct!</span> The graph is curved. As current rises, the filament gets hotter, its resistance increases, so V ÷ I is not constant. The lamp is <b>non-ohmic</b>.':'<span class="bad">✘ Look at your V ÷ I column.</span> It changes with voltage, so the lamp does not obey Ohm\'s law. The filament heats up and its resistance increases.'}</div>`;
+  };
+
+  // ---------- MODE 2 ----------
+  function fillSel(id){ $(id).innerHTML = RS.map(r=>`<option value="${r}">${r} Ω</option>`).join(""); }
+  fillSel("r1"); fillSel("r2"); $("r1").value=22; $("r2").value=47;
+  const Vb=6;
+  function sp(){
+    const r1=+$("r1").value, r2=+$("r2").value, ser=$("arr").value==="series";
+    if(ser){ const R=r1+r2, I=Vb/R*1000; return {R, I, I1:I, I2:I, V1:I/1000*r1, V2:I/1000*r2, ser}; }
+    const R=r1*r2/(r1+r2), I=Vb/R*1000; return {R, I, I1:Vb/r1*1000, I2:Vb/r2*1000, V1:Vb, V2:Vb, ser};
+  }
+  function updSP(){ const s=sp(); $("amT").textContent=s.I.toFixed(1); $("v1").textContent=s.V1.toFixed(2); $("v2").textContent=s.V2.toFixed(2); }
+  function drawSP(t){
+    const c=$("cv2"), g=c.getContext("2d"); g.clearRect(0,0,c.width,c.height); const s=sp();
+    drawBattery(g,60,150);
+    if(s.ser){
+      drawWire(g,[[60,126],[60,50],[180,50]]); drawWire(g,[[220,50],[330,50]]); drawWire(g,[[370,50],[500,50],[500,250],[360,250]]);
+      drawWire(g,[[320,250],[60,250],[60,174]]);
+      drawMeter(g,200,50,"A",P.terra); drawRes(g,350,50,40,18,"R₁ "+$("r1").value+" Ω"); drawRes(g,340,250,40,18,"R₂ "+$("r2").value+" Ω");
+      const loop=[[60,150],[60,50],[500,50],[500,250],[60,250],[60,150]]; dots(g,loop,s.I,t);
+    } else {
+      drawWire(g,[[60,126],[60,50],[180,50]]); drawWire(g,[[220,50],[330,50],[470,50]]);
+      drawWire(g,[[330,50],[330,110]]); drawWire(g,[[330,190],[330,250]]);
+      drawWire(g,[[470,50],[470,110]]); drawWire(g,[[470,190],[470,250]]);
+      drawWire(g,[[330,250],[470,250]]); drawWire(g,[[330,250],[60,250],[60,174]]);
+      drawMeter(g,200,50,"A",P.terra); drawRes(g,330,150,80,26,"R₁ "+$("r1").value+" Ω",true); drawRes(g,470,150,80,26,"R₂ "+$("r2").value+" Ω",true);
+      dots(g,[[60,150],[60,50],[330,50]],s.I,t); dots(g,[[330,50],[330,250]],s.I1,t);
+      dots(g,[[330,50],[470,50],[470,250],[330,250]],s.I2,t); dots(g,[[330,250],[60,250],[60,150]],s.I,t);
+    }
+  }
+  ["r1","r2","arr"].forEach(id=>$(id).onchange=()=>{ updSP(); $("fb2").innerHTML=""; });
+  $("chkP").onclick=()=>{
+    const s=sp(), p=parseFloat($("pred").value);
+    if(!isFinite(p)){ $("fb2").innerHTML='<div class="msg">Type your prediction first.</div>'; return; }
+    const meas=Vb/(s.I/1000), ok=Math.abs(p-s.R)<=s.R*0.03;
+    $("t2").querySelector("tbody").insertAdjacentHTML("beforeend",`<tr><td>${$("r1").value} Ω</td><td>${$("r2").value} Ω</td><td>${s.ser?"Series":"Parallel"}</td><td>${meas.toFixed(1)} Ω</td></tr>`);
+    $("fb2").innerHTML=`<div class="msg">${ok?'<span class="ok">✔ Great prediction!</span>':'<span class="bad">✘ Not quite.</span>'} Measured R<sub>total</sub> = <b>${meas.toFixed(1)} Ω</b>.<br>
+      ${s.ser ? "Series rule: R<sub>total</sub> = R₁ + R₂. The same current flows through both and the voltages add up to 6 V." : "Parallel rule: 1/R<sub>total</sub> = 1/R₁ + 1/R₂. Each resistor has the full 6 V across it, and the currents add. The total is smaller than the smallest resistor."}</div>`;
+  };
+
+  // ---------- tabs and loop ----------
+  function setMode(m){ mode=m; $("ohm").classList.toggle("hide",m!=="ohm"); $("sp").classList.toggle("hide",m!=="sp");
+    $("tabOhm").classList.toggle("on",m==="ohm"); $("tabSP").classList.toggle("on",m==="sp"); if(m==="sp") updSP(); }
+  $("tabOhm").onclick=()=>setMode("ohm"); $("tabSP").onclick=()=>setMode("sp");
+
+  function frame(now){ const t=(now-t0)/1000; if(mode==="ohm") drawOhm(t); else drawSP(t); requestAnimationFrame(frame); }
+  newOhm(); updSP(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
