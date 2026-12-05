@@ -27,6 +27,7 @@ from pptx import Presentation
 import re
 import streamlit.components.v1 as components
 import base64
+import auth
 
 # PDF Generation Imports (Fixes SimpleDocTemplate NameError)
 from reportlab.lib.pagesizes import letter
@@ -358,6 +359,10 @@ def load_curriculums():
     return curr_dict
 
 
+# --- LOGIN GATE (must be signed in to use the app) ---
+user = auth.require_login()
+edu_level = user["level"]
+
 curriculum_db = load_curriculums()
 _vs, _sources = load_textbooks()
 
@@ -388,6 +393,7 @@ st.title("🎓 Nura Scholar")
 
 # --- SIDEBAR ---
 with st.sidebar:
+    auth.sidebar_account(user)
     st.header("⚙️ Settings")
     try:
         _secret_key = st.secrets.get("GROQ_API_KEY", "")
@@ -397,12 +403,22 @@ with st.sidebar:
     selected_model = "llama-3.3-70b-versatile"
 
     level = st.selectbox("Level", ["Beginner", "Intermediate", "Advanced"], index=1)
-    year = st.selectbox(
-        "Year", ["Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Year 6"], index=0
-    )
-    semester = st.selectbox("Semester", ["Semester 1", "Semester 2"], index=0)
-    course = st.text_input("Course", value="Medical Sciences")
-    topic = st.text_input("Focus Topic", value="Anatomy")
+    if edu_level == "primary":
+        year_opts = [f"P{i}" for i in range(1, 8)]
+        term_label, term_opts = "Term", ["Term 1", "Term 2", "Term 3"]
+        default_course, default_topic = "Primary Science", "The Human Body"
+    elif edu_level == "secondary":
+        year_opts = [f"S{i}" for i in range(1, 7)]
+        term_label, term_opts = "Term", ["Term 1", "Term 2", "Term 3"]
+        default_course, default_topic = "Biology", "Cell Structure"
+    else:
+        year_opts = [f"Year {i}" for i in range(1, 7)]
+        term_label, term_opts = "Semester", ["Semester 1", "Semester 2"]
+        default_course, default_topic = "Medical Sciences", "Anatomy"
+    year = st.selectbox("Class" if edu_level != "university" else "Year", year_opts, index=0)
+    semester = st.selectbox(term_label, term_opts, index=0)
+    course = st.text_input("Course", value=default_course)
+    topic = st.text_input("Focus Topic", value=default_topic)
 
     st.divider()
     st.header("🎙️ Voice")

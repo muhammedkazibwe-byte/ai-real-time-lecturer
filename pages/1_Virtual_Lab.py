@@ -4,7 +4,9 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-st.set_page_config(page_title="LearnMate Virtual Lab", layout="wide")
+import auth
+
+st.set_page_config(page_title="Nura Scholar Virtual Lab", layout="wide")
 
 # The labs folder sits next to app.py (one level above this pages/ folder)
 LABS_DIR = Path(__file__).resolve().parent.parent / "labs"
@@ -24,6 +26,31 @@ LABS = {
     },
 }
 
+user = auth.current_user()
+if not user:
+    st.title("🧪 Virtual Lab")
+    st.warning("Please log in first.")
+    try:
+        st.page_link("app.py", label="Go to the login page", icon="🔐")
+    except Exception:
+        st.write("Open the main page (first link in the left menu) to log in.")
+    st.stop()
+
+auth.sidebar_account(user)
+
+if not auth.can_use_lab(user):
+    st.title("🧪 Virtual Lab")
+    st.info(
+        "🔒 The Virtual Lab is for **secondary and university** students. "
+        "Keep learning with your AI lecturer on the main page, and the lab will "
+        "unlock when you move up."
+    )
+    try:
+        st.page_link("app.py", label="Back to my lecturer", icon="🎓")
+    except Exception:
+        pass
+    st.stop()
+
 st.title("🧪 Virtual Lab")
 st.caption(
     "Practise science practicals on screen before you try them for real. "
@@ -39,7 +66,11 @@ col2.info(f"**Skills practised:** {lab['skills']}")
 
 lab_path = LABS_DIR / lab["file"]
 if lab_path.exists():
-    components.html(lab_path.read_text(encoding="utf-8"), height=lab["height"], scrolling=True)
+    lab_html = lab_path.read_text(encoding="utf-8")
+    if hasattr(st, "iframe"):  # newer Streamlit versions
+        st.iframe(lab_html, height=lab["height"])
+    else:
+        components.html(lab_html, height=lab["height"], scrolling=True)
 else:
     st.error(
         f"Lab file not found: labs/{lab['file']}. "
