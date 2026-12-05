@@ -1,22 +1,42 @@
+# Streamlit Cloud ships an old SQLite; Chroma needs a newer one.
+try:
+    __import__("pysqlite3")
+    import sys
+    sys.modules["sqlite3"] = sys.modules.pop("pysqlite3")
+except Exception:
+    pass
+
 import streamlit as st
+import requests
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_chroma import Chroma
 from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_groq import ChatGroq
 from langchain_core.messages import HumanMessage, AIMessage
 from langchain_core.documents import Document
+from langchain_groq import ChatGroq as _GroqLLM
+from groq import Groq as GroqClient
 import os
 import json
 import tempfile
 from gtts import gTTS
 import io
+import urllib.parse
 from streamlit_mic_recorder import mic_recorder
-from groq import Groq
 from pptx import Presentation
+import re
+import streamlit.components.v1 as components
+import base64
+
+# PDF Generation Imports (Fixes SimpleDocTemplate NameError)
 from reportlab.lib.pagesizes import letter
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Image as RLImage
 from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib.utils import ImageReader
+
+# --- DEFAULT CONFIGURATION ---
+# Paste your Groq API key here to avoid having to type it in every single session:
+DEFAULT_API_KEY = ""
 
 # --- DIRECTORIES ---
 os.makedirs("textbooks", exist_ok=True)
@@ -26,55 +46,53 @@ INDEX_FILE = "./chroma_db/indexed_files.json"
 google_drive_link = "https://drive.google.com/drive/folders/1FQfoI42BOoOsUHWbhYk2BwygHig0ur-R?usp=sharing"
 
 st.set_page_config(
-    page_title="LearnMate", layout="wide", initial_sidebar_state="expanded"
+    page_title="Nura Scholar", layout="wide", initial_sidebar_state="expanded"
 )
 
+# Elegant, highly legible premium light-mode styling to fix the dark UI issue
 st.markdown(
     """
     <style>
     html, body, [class*="css"] { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif !important; }
-    .main .block-container { padding: 2rem 2.5rem 4rem 2.5rem; max-width: 960px; }
+    .main .block-container { padding: 1.5rem 2rem 3rem 2rem; max-width: 1280px; background-color: #f8fafc; }
     [data-testid="stSidebar"] {
-        background: linear-gradient(160deg, #0f1629 0%, #1a2744 100%) !important;
-        border-right: 1px solid #1e3059;
+        background: linear-gradient(160deg, #f1f5f9 0%, #e2e8f0 100%) !important;
+        border-right: 1px solid #cbd5e1;
     }
-    [data-testid="stSidebar"] * { color: #e2e8f0 !important; }
+    [data-testid="stSidebar"] * { color: #1e293b !important; }
     [data-testid="stSidebar"] .stSelectbox label,
-    [data-testid="stSidebar"] .stTextInput label { color: #94a3b8 !important; font-size: 0.75rem !important; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+    [data-testid="stSidebar"] .stTextInput label { color: #475569 !important; font-size: 0.75rem !important; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
     [data-testid="stSidebar"] [data-baseweb="select"] > div,
-    [data-testid="stSidebar"] [data-baseweb="input"] > div { background: #1e3059 !important; border: 1px solid #2d4a7a !important; border-radius: 8px !important; color: #e2e8f0 !important; }
+    [data-testid="stSidebar"] [data-baseweb="input"] > div { background: #ffffff !important; border: 1px solid #cbd5e1 !important; border-radius: 8px !important; color: #1e293b !important; }
     [data-testid="stSidebar"] h1, [data-testid="stSidebar"] h2,
-    [data-testid="stSidebar"] h3 { color: #f1f5f9 !important; font-size: 0.85rem !important; font-weight: 700 !important; text-transform: uppercase; letter-spacing: 0.08em; }
-    [data-testid="stSidebar"] hr { border-color: #2d4a7a !important; margin: 0.75rem 0 !important; }
+    [data-testid="stSidebar"] h3 { color: #0f172a !important; font-size: 0.85rem !important; font-weight: 700 !important; text-transform: uppercase; letter-spacing: 0.08em; }
+    [data-testid="stSidebar"] hr { border-color: #cbd5e1 !important; margin: 0.75rem 0 !important; }
     [data-testid="stSidebar"] .stButton > button {
-        width: 100%; background: #1e3a6e !important;
-        border: 1px solid #2d5aab !important; border-radius: 8px !important;
-        color: #93c5fd !important; font-size: 0.82rem !important;
-        font-weight: 500; transition: all 0.2s;
+        width: 100%; background: #4f46e5 !important;
+        border: 1px solid #4338ca !important; border-radius: 8px !important;
+        color: #ffffff !important; font-size: 0.82rem !important;
+        font-weight: 600; transition: all 0.2s;
     }
     [data-testid="stSidebar"] .stButton > button:hover {
-        background: #2d5aab !important; color: #fff !important;
-        transform: translateY(-1px); box-shadow: 0 4px 12px rgba(45,90,171,0.4);
+        background: #4338ca !important; color: #fff !important;
+        transform: translateY(-1px); box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
     }
-    [data-testid="stSidebar"] .stSuccess { background: #052e16 !important; border-left: 3px solid #16a34a !important; border-radius: 8px; }
-    [data-testid="stSidebar"] .stInfo { background: #0c1a3a !important; border-left: 3px solid #2563eb !important; border-radius: 8px; }
-    [data-testid="stSidebar"] .stWarning { background: #1c1008 !important; border-left: 3px solid #d97706 !important; border-radius: 8px; }
-    [data-testid="stSidebar"] a { color: #60a5fa !important; text-decoration: none; }
-    [data-testid="stSidebar"] a:hover { color: #93c5fd !important; text-decoration: underline; }
-    h1 { font-size: 2rem !important; font-weight: 700 !important; color: #0f172a !important; letter-spacing: -0.02em; }
+    h1 { font-size: 2.25rem !important; font-weight: 800 !important; color: #0f172a !important; letter-spacing: -0.02em; }
     [data-testid="stChatMessage"] {
         border-radius: 14px !important; padding: 1rem 1.25rem !important;
         margin-bottom: 0.75rem !important; border: 1px solid #e2e8f0 !important;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.04) !important;
-        background: #fff !important;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05) !important;
+        background: #ffffff !important;
+        color: #334155 !important;
     }
-    [data-testid="stChatMessage"][data-testid*="user"] { background: #eff6ff !important; border-color: #bfdbfe !important; }
+    [data-testid="stChatMessage"][data-testid*="user"] { background: #f0fdf4 !important; border-color: #bbf7d0 !important; color: #14532d !important; }
     [data-testid="stChatInput"] textarea {
         border-radius: 12px !important; border: 1.5px solid #cbd5e1 !important;
-        background: #f8fafc !important; font-size: 0.95rem !important;
+        background: #ffffff !important; font-size: 0.95rem !important;
+        color: #0f172a !important;
     }
-    [data-testid="stChatInput"] textarea:focus { border-color: #3b82f6 !important; }
-    [data-testid="stExpander"] { border-radius: 10px !important; border: 1px solid #e2e8f0 !important; overflow: hidden; }
+    [data-testid="stChatInput"] textarea:focus { border-color: #4f46e5 !important; }
+    [data-testid="stExpander"] { border-radius: 10px !important; border: 1px solid #e2e8f0 !important; overflow: hidden; background: #ffffff !important;}
     div[data-testid="stExpander"] div[role="region"] { 
         max-height: 300px !important; 
         overflow-y: auto !important; 
@@ -89,14 +107,19 @@ st.markdown(
 )
 
 
-# --- PDF GENERATION HELPER ---
+# --- PDF GENERATION HELPERS ---
 def generate_pdf(content, filename):
+    """Standard PDF generator for transcripts (Text only)"""
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=letter)
     styles = getSampleStyleSheet()
     story = []
-    story.append(Paragraph("KMT Dynamics - LearnMate", styles["Title"]))
+    story.append(Paragraph("Nura Scholar | Nura Learning Corner", styles["Title"]))
     story.append(Spacer(1, 12))
+
+    content = re.sub(r"\*\*(.*?)\*\*", r"<b>\1</b>", content)
+    content = re.sub(r"#+\s*(.*)", r"<b>\1</b>", content)
+
     for line in content.split("\n"):
         if line.strip():
             story.append(Paragraph(line.replace("\n", "<br/>"), styles["Normal"]))
@@ -106,22 +129,132 @@ def generate_pdf(content, filename):
     return buffer.getvalue()
 
 
+def generate_pdf_from_messages(messages, course_name):
+    """Advanced PDF generator to parse chat history and fetch images"""
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=letter)
+    styles = getSampleStyleSheet()
+    story = []
+
+    title = (
+        f"Lecture Discussion: {course_name}" if course_name else "Lecture Discussion"
+    )
+    story.append(Paragraph(title, styles["Title"]))
+    story.append(Spacer(1, 12))
+
+    for msg in messages:
+        role = "Professor" if msg["role"] == "assistant" else "Student"
+        story.append(Paragraph(f"<b>{role}:</b>", styles["Heading3"]))
+
+        text = msg["content"]
+        text = re.sub(r"\*\*(.*?)\*\*", r"<b>\1</b>", text)
+        text = re.sub(r"#+\s*(.*)", r"<b>\1</b>", text)
+
+        for line in text.split("\n"):
+            if line.strip():
+                story.append(Paragraph(line.replace("\n", "<br/>"), styles["Normal"]))
+                story.append(Spacer(1, 4))
+
+        if msg.get("image_url"):
+            try:
+                url = msg["image_url"]
+                if url.startswith("//"):
+                    url = "https:" + url
+
+                headers = {"User-Agent": "NuraScholar/1.0 (educational-tool)"}
+                img_response = requests.get(url, headers=headers, timeout=10)
+
+                if img_response.status_code == 200:
+                    img_data = io.BytesIO(img_response.content)
+
+                    img_reader = ImageReader(img_data)
+                    iw, ih = img_reader.getSize()
+
+                    max_width = 400
+                    max_height = 380
+                    scale = min(max_width / float(iw), max_height / float(ih), 1.0)
+                    new_width = iw * scale
+                    new_height = ih * scale
+
+                    img_data.seek(0)
+                    img = RLImage(img_data, width=new_width, height=new_height)
+                    img.hAlign = "CENTER"
+
+                    story.append(Spacer(1, 6))
+                    story.append(img)
+
+                    if msg.get("image_caption"):
+                        story.append(
+                            Paragraph(
+                                f"<font size=8><i>Fig: {msg['image_caption']}</i></font>",
+                                styles["Normal"],
+                            )
+                        )
+                else:
+                    story.append(
+                        Paragraph(
+                            f"<i>[Image download failed. Server returned status code: {img_response.status_code}]</i>",
+                            styles["Normal"],
+                        )
+                    )
+            except Exception as e:
+                story.append(
+                    Paragraph(
+                        f"<i>[Image failed to load in PDF: {str(e)}]</i>",
+                        styles["Normal"],
+                    )
+                )
+
+        story.append(Spacer(1, 12))
+
+    doc.build(story)
+    buffer.seek(0)
+    return buffer.getvalue()
+
+
+# --- GROQ LLM CLIENT (drop-in wrapper; keeps .invoke() interface used throughout app) ---
+class ChatGoogleGenerativeAI:
+    """Groq-backed LLM. Keeps this class name to avoid changing every call site."""
+    def __init__(self, model, google_api_key):
+        self._llm = _GroqLLM(model="llama-3.3-70b-versatile", api_key=google_api_key)
+
+    def invoke(self, input_data):
+        if isinstance(input_data, str):
+            result = self._llm.invoke([HumanMessage(content=input_data)])
+        else:
+            result = self._llm.invoke(input_data)
+
+        class ResponseMock:
+            def __init__(self, content):
+                self.content = content
+
+        return ResponseMock(result.content)
+
+
 # --- VOICE & PPTX HELPERS ---
 def transcribe_audio(audio_bytes, api_key):
-    client = Groq(api_key=api_key)
-    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as temp_audio:
-        temp_audio.write(audio_bytes)
-        temp_audio_path = temp_audio.name
+    """Transcribe audio using Groq Whisper."""
+    tmp_path = None
     try:
-        with open(temp_audio_path, "rb") as file:
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
+            f.write(audio_bytes)
+            tmp_path = f.name
+        client = GroqClient(api_key=api_key)
+        with open(tmp_path, "rb") as f:
             transcription = client.audio.transcriptions.create(
-                file=(temp_audio_path, file.read()),
                 model="whisper-large-v3",
+                file=f,
                 response_format="text",
             )
-        return transcription
+        return transcription if isinstance(transcription, str) else transcription.text
+    except Exception as e:
+        return f"Transcription error: {str(e)}"
     finally:
-        os.unlink(temp_audio_path)
+        if tmp_path:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
 
 
 def load_pptx_as_docs(path, filename):
@@ -251,21 +384,25 @@ st.session_state.vectorstore = _vs
 st.session_state.sources_list = _sources
 st.session_state.kb_loaded = bool(_vs)
 
-st.title("🎓 LearnMate")
+st.title("🎓 Nura Scholar")
 
 # --- SIDEBAR ---
 with st.sidebar:
     st.header("⚙️ Settings")
-    api_key = os.getenv("GROQ_API_KEY", "") or st.text_input(
-        "Groq API Key", type="password"
-    )
+    try:
+        _secret_key = st.secrets.get("GROQ_API_KEY", "")
+    except Exception:
+        _secret_key = ""
+    api_key = os.getenv("GROQ_API_KEY") or _secret_key or DEFAULT_API_KEY
+    selected_model = "llama-3.3-70b-versatile"
+
     level = st.selectbox("Level", ["Beginner", "Intermediate", "Advanced"], index=1)
     year = st.selectbox(
         "Year", ["Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Year 6"], index=0
     )
     semester = st.selectbox("Semester", ["Semester 1", "Semester 2"], index=0)
-    course = st.text_input("Course")
-    topic = st.text_input("Focus Topic")
+    course = st.text_input("Course", value="Medical Sciences")
+    topic = st.text_input("Focus Topic", value="Anatomy")
 
     st.divider()
     st.header("🎙️ Voice")
@@ -273,13 +410,12 @@ with st.sidebar:
         start_prompt="Speak to Professor", stop_prompt="Process Voice", key="mic"
     )
 
-    # Fixed voice options to match Orpheus model requirements
     voice_options = {
         "Troy (Male, Professional)": "troy",
         "Diana (Female, Clear)": "diana",
         "Hannah (Female, Warm)": "hannah",
         "Austin (Male, Deep)": "austin",
-        "Autumn (Female, Soft)": "autumn",
+        "Autumn (Female, Soft)": "daniel",
         "Daniel (Male, Natural)": "daniel",
     }
     chosen_voice_label = st.selectbox(
@@ -290,7 +426,6 @@ with st.sidebar:
     st.divider()
     st.header("📚 Knowledge Base (Temporary Upload)")
 
-    # Temporary uploader - files NOT saved permanently
     temp_uploaded = st.file_uploader(
         "Upload files for this session only",
         type=["pdf", "pptx", "jpg", "jpeg", "png"],
@@ -354,44 +489,304 @@ with st.sidebar:
 
     if st.session_state.kb_loaded:
         st.success(f"✅ {len(st.session_state.sources_list)} files in session")
-        with st.expander("📖 View session files"):
-            for src in st.session_state.sources_list:
-                st.markdown(f"- `{src}`")
     else:
         st.warning("No files in current session. Upload above to use temporarily.")
 
     st.divider()
-    with st.expander("📝 Exam Room", expanded=False):
-        q_num = st.slider("Number of questions", 3, 20, 10, key="exam_num_questions")
-        if st.button("🚀 Generate Exam"):
+    st.header("📚 Digital Library")
+    st.link_button("☁️ Open Google Drive Library", google_drive_link)
+
+
+# --- DASHBOARD NAVIGATION TABS ---
+classroom_tabs = st.tabs(
+    [
+        "💬 Lecture Chat",
+        "📝 Exam Room & Transcript",
+    ]
+)
+
+# ==================== TAB 1: LECTURE HALL ====================
+with classroom_tabs[0]:
+    st.subheader("💬 Active Class Discussion")
+
+    for msg in st.session_state.messages:
+        with st.chat_message(msg["role"]):
+            st.markdown(msg["content"])
+            if msg["role"] == "assistant" and "image_url" in msg:
+                st.image(msg["image_url"], caption=msg.get("image_caption", ""))
+
+    if st.session_state.messages:
+        pdf_bytes = generate_pdf_from_messages(st.session_state.messages, course)
+        st.download_button(
+            "📥 Download Full Lecture Discussion (PDF)",
+            pdf_bytes,
+            "NuraScholar_Lecture_Discussion.pdf",
+            "application/pdf",
+        )
+
+    prompt = st.chat_input("Ask your professor...")
+    if audio_input and audio_input.get("id") != st.session_state.get(
+        "last_processed_audio_id"
+    ):
+        with st.spinner("Professor is listening..."):
+            try:
+                prompt = transcribe_audio(audio_input["bytes"], api_key)
+                st.session_state.last_processed_audio_id = audio_input.get("id")
+            except Exception as e:
+                st.error(f"Error transcribing audio: {e}")
+
+    if prompt:
+        if not api_key:
+            st.error("Please enter your Groq API Key.")
+            st.stop()
+        if not st.session_state.vectorstore:
+            st.error("Knowledge Base not loaded yet.")
+            st.stop()
+
+        st.session_state.messages.append({"role": "user", "content": prompt})
+        with st.chat_message("user"):
+            st.markdown(prompt)
+
+        with st.chat_message("assistant"):
+            llm = ChatGoogleGenerativeAI(model=selected_model, google_api_key=api_key)
+            full_response = ""
+            generated_image_url = None
+            generated_image_caption = None
+
+            try:
+                if (
+                    key_len := len(st.session_state.messages) == 1
+                    and not st.session_state.lecture_outline
+                ):
+                    st.session_state.lecture_outline = llm.invoke(
+                        f"Give a clear structured outline for teaching {topic} in {course} at {level} level."
+                    ).content
+                    full_response += f"### 📋 Topic Outline\n{st.session_state.lecture_outline}\n\n---\n\n"
+
+                context = ""
+                references = []
+                if st.session_state.vectorstore:
+                    docs = st.session_state.vectorstore.as_retriever(
+                        search_kwargs={"k": 4}
+                    ).invoke(prompt)
+                    context = "\n\n".join(
+                        [
+                            f"Source {d.metadata.get('source')}: {d.page_content}"
+                            for d in docs
+                        ]
+                    )
+                    references = [
+                        f"📘 {d.metadata.get('source')}: {d.page_content[:150]}..."
+                        for d in docs
+                    ]
+
+                curr = curriculum_db.get(course.lower().strip(), "No curriculum found.")
+
+                sys_msg = f"""You are a Professor teaching {course} to a {year} student in {semester}.
+Current Focus Topic: {topic}
+Curriculum: {curr}
+RULES:
+- You are currently lecturing specifically on: {topic}. Stay focused on this topic unless the student explicitly asks about something else.
+- Use the provided textbook, pdf and pptx content found in textbook folder as your primary source.
+- Reference it by name where relevant.
+- If a topic is not covered, use general knowledge.
+- Be detailed try to exhaust everything, professional, and follow the lecture outline.
+- Never mention that you are using general knowledge or that textbooks are unavailable.
+- You dont have to show an image if you dont have to.
+
+VISUAL ILLUSTRATIONS (CRITICAL INSTRUCTIONS):
+Whenever explaining a complex physical, scientific, biological, or abstract concept, you MUST request an illustration from the database. 
+To do this, you must output EXACTLY this format with a SHORT search query (not a long description):
+[GENERATE_IMAGE: "short search keyword"]
+
+Example for a heart: [GENERATE_IMAGE: "human heart diagram"]
+Example for a cell: [GENERATE_IMAGE: "animal cell"]
+
+Textbook Context:
+{context}"""
+
+                history = [HumanMessage(content=sys_msg)] + [
+                    HumanMessage(content=m["content"])
+                    if m["role"] == "user"
+                    else AIMessage(content=m["content"])
+                    for m in st.session_state.messages[-5:]
+                ]
+                raw_answer = llm.invoke(history).content
+
+                if "[GENERATE_IMAGE:" in raw_answer:
+                    try:
+                        start_idx = raw_answer.find('[GENERATE_IMAGE: "') + 18
+                        end_idx = raw_answer.find('"]', start_idx)
+                        search_query = raw_answer[start_idx:end_idx]
+                        generated_image_caption = search_query
+
+                        clean_answer = re.sub(
+                            r'\[GENERATE_IMAGE:\s*"[^"]*"\]', "", raw_answer
+                        ).strip()
+                        full_response += clean_answer
+                        st.session_state.last_response = clean_answer
+                        st.markdown(clean_answer)
+
+                        with st.spinner(f"🔍 Searching library for: {search_query}..."):
+                            wiki_url = "https://en.wikipedia.org/w/api.php"
+                            headers = {
+                                "User-Agent": "NuraScholar/1.0 (educational-tool)"
+                            }
+
+                            # Try original full-resolution image first
+                            params = {
+                                "action": "query",
+                                "format": "json",
+                                "prop": "pageimages",
+                                "generator": "search",
+                                "gsrsearch": search_query,
+                                "gsrlimit": 5,
+                                "piprop": "original",
+                            }
+                            response = requests.get(wiki_url, params=params, headers=headers, timeout=8)
+                            data = response.json()
+                            pages = data.get("query", {}).get("pages", {})
+
+                            # Pick the first page that has an original image
+                            for page_id, page_info in sorted(pages.items(), key=lambda x: x[1].get("index", 999)):
+                                orig = page_info.get("original", {})
+                                url = orig.get("source", "")
+                                # Skip SVG and small images
+                                if url and not url.lower().endswith(".svg"):
+                                    w = orig.get("width", 0)
+                                    h = orig.get("height", 0)
+                                    if w >= 300 and h >= 200:
+                                        generated_image_url = url
+                                        break
+
+                            # Fallback: high-res thumbnail
+                            if not generated_image_url:
+                                params["piprop"] = "thumbnail"
+                                params["pithumbsize"] = 1200
+                                response = requests.get(wiki_url, params=params, headers=headers, timeout=8)
+                                data = response.json()
+                                pages = data.get("query", {}).get("pages", {})
+                                for page_id, page_info in sorted(pages.items(), key=lambda x: x[1].get("index", 999)):
+                                    url = page_info.get("thumbnail", {}).get("source", "")
+                                    if url and not url.lower().endswith(".svg"):
+                                        generated_image_url = url
+                                        break
+
+                            if generated_image_url:
+                                st.image(
+                                    generated_image_url,
+                                    caption=f"📖 {search_query.title()} — via Wikipedia",
+                                    use_container_width=True,
+                                )
+                            else:
+                                st.info(
+                                    "No suitable diagram found in the database for this concept."
+                                )
+
+                    except Exception as e:
+                        st.markdown(raw_answer)
+                        st.session_state.last_response = raw_answer
+                        full_response += raw_answer
+                        st.error(f"Image fetching error: {e}")
+                else:
+                    full_response += raw_answer
+                    st.session_state.last_response = raw_answer
+                    st.markdown(raw_answer)
+
+                if references:
+                    with st.expander("📚 References"):
+                        for ref in references:
+                            st.write(ref)
+
+                history_entry = {"role": "assistant", "content": full_response}
+                if generated_image_url:
+                    history_entry["image_url"] = generated_image_url
+                    history_entry["image_caption"] = generated_image_caption
+
+                st.session_state.messages.append(history_entry)
+
+                st.rerun()
+
+            except Exception as e:
+                if "429" in str(e) or "Rate limit" in str(e):
+                    st.error(
+                        "⚠️ Groq API Rate Limit Reached! Please wait a moment and try asking your question again."
+                    )
+                else:
+                    st.error(f"An unexpected error occurred: {e}")
+                st.stop()
+
+    if st.session_state.get("last_response"):
+        if st.button("🔊 Hear Professor's Response", use_container_width=True):
+            with st.spinner("🔊 Generating voice..."):
+                try:
+                    text_to_read = st.session_state.last_response
+                    if len(text_to_read) > 1000:
+                        cut_index = text_to_read.rfind(".", 0, 1000)
+                        if cut_index == -1:
+                            cut_index = 1000
+                        tts_text = (
+                            text_to_read[: cut_index + 1]
+                            + " You can read the rest of my detailed explanation on the screen."
+                        )
+                    else:
+                        tts_text = text_to_read
+
+                    tts = gTTS(text=tts_text, lang="en")
+                    fp = io.BytesIO()
+                    tts.write_to_fp(fp)
+                    fp.seek(0)
+                    audio_bytes = fp.read()
+
+                    st.audio(audio_bytes, format="audio/mpeg", autoplay=True)
+
+                except Exception as e:
+                    st.error(f"Error playing audio: {e}")
+
+
+# ==================== TAB 2: EXAM ROOM ====================
+@st.dialog("📝 Practice Exam Room", width="large")
+def exam_dialog():
+    col1, col2 = st.columns([1, 2])
+
+    with col1:
+        st.markdown("### ⚙️ Exam Settings")
+        q_num = st.slider("Number of questions", 3, 20, 10, key="exam_dlg_questions")
+        if st.button("🚀 Generate Exam", use_container_width=True):
             if not api_key:
                 st.error("Groq API Key required.")
-                st.stop()
-            llm = ChatGroq(model="llama-3.3-70b-versatile", api_key=api_key)
+                return
+            llm = ChatGoogleGenerativeAI(model=selected_model, google_api_key=api_key)
             all_topics = [h.get("topic", "") for h in st.session_state.test_history] + [
                 topic or "General"
             ]
             unique_topics = list(dict.fromkeys([t for t in all_topics if t]))
-            test_prompt = f"""Generate a fresh {q_num}-question exam covering: {", ".join(unique_topics)}.
-Make questions different from previous tests.
-Format: Numbered questions with 4 clear MCQ options (A-D). Do NOT give answers."""
-            st.session_state.current_test = llm.invoke(test_prompt).content
-            st.rerun()
+            test_prompt = (
+                f"Generate a fresh {q_num}-question exam covering: {', '.join(unique_topics)}.\n"
+                "Make questions different from previous tests.\n"
+                "Format: Numbered questions with 4 clear MCQ options (A-D). Do NOT give answers."
+            )
+            try:
+                st.session_state.current_test = llm.invoke(test_prompt).content
+                st.session_state.test_feedback = None
+                st.rerun()
+            except Exception as e:
+                st.error(f"Error generating exam: {e}")
 
-        @st.dialog("📝 Take Your Exam & Get Results")
-        def exam_modal():
-            if st.session_state.current_test:
-                st.markdown("### Exam Questions")
-                st.markdown(st.session_state.current_test)
-                student_ans = st.text_area(
-                    "Your Answers:", height=400, key="exam_modal_ans"
-                )
-                if st.button("📝 Submit for Grading", use_container_width=True):
-                    if not api_key:
-                        st.error("Groq API Key required.")
-                        st.stop()
-                    llm = ChatGroq(model="llama-3.3-70b-versatile", api_key=api_key)
-                    grading_prompt = f"""Grade this student's work professionally and provide corrections.
+        if st.session_state.current_test:
+            st.divider()
+            st.markdown("### ✏️ Your Answers")
+            student_ans = st.text_area(
+                "Enter answers (e.g. 1.A, 2.C ...):",
+                height=260,
+                key="exam_dlg_ans",
+            )
+            if st.button("📝 Submit for Grading", use_container_width=True):
+                if not api_key:
+                    st.error("Groq API Key required.")
+                    return
+                llm = ChatGoogleGenerativeAI(model=selected_model, google_api_key=api_key)
+                grading_prompt = f"""Grade this student's work professionally and provide corrections.
 Topic: {topic or "General"}
 Questions: {st.session_state.current_test}
 Student Answers: {student_ans}
@@ -400,6 +795,7 @@ Provide:
 - Letter grade (A-F)
 - Detailed feedback with corrections (explain right answers where wrong, strengths, weaknesses)
 """
+                try:
                     feedback = llm.invoke(grading_prompt).content
                     st.session_state.test_history.append(
                         {
@@ -411,188 +807,50 @@ Provide:
                     )
                     st.session_state.test_feedback = feedback
                     st.rerun()
-                if st.session_state.test_feedback:
-                    st.markdown("---")
-                    st.markdown("### 🎓 Grading Results")
-                    st.markdown(st.session_state.test_feedback)
-                    if st.button("Close & Save (Clear for Next Exam)"):
-                        st.session_state.current_test = None
-                        st.session_state.test_feedback = None
-                        st.rerun()
+                except Exception as e:
+                    st.error(f"Error grading exam: {e}")
 
-        if st.session_state.current_test:
-            exam_modal()
-
-        if st.session_state.test_history:
-            report_text = (
-                f"ACADEMIC TRANSCRIPT: {course or 'General'}\n" + "=" * 40 + "\n"
-            )
-            for h in st.session_state.test_history:
-                report_text += (
-                    f"\nTopic: {h['topic']}\nFeedback:\n{h['feedback']}\n{'-' * 40}\n"
-                )
-            pdf_bytes = generate_pdf(report_text, "transcript.pdf")
-            st.download_button(
-                "📥 Download Full Transcript (PDF)",
-                pdf_bytes,
-                "transcript.pdf",
-                "application/pdf",
-            )
-            if st.button("🗑️ Clear All Records"):
-                st.session_state.test_history = []
+            if st.button("🗑️ Clear & Start New Exam", use_container_width=True):
+                st.session_state.current_test = None
+                st.session_state.test_feedback = None
                 st.rerun()
 
-    st.divider()
-    st.header("📚 Digital Library")
-    st.link_button("☁️ Open Google Drive Library", google_drive_link)
+    with col2:
+        if st.session_state.test_feedback:
+            st.markdown("### 🎓 Assessment Results")
+            st.markdown(st.session_state.test_feedback)
+        elif st.session_state.current_test:
+            st.markdown("### 📋 Exam Questions")
+            st.markdown(st.session_state.current_test)
+        else:
+            st.info("Click **Generate Exam** on the left to begin your practice session.")
+
+
+with classroom_tabs[1]:
+    st.subheader("📝 Exam Room & Transcripts")
+    st.write("Launch a full-screen exam session or review your past results below.")
+
+    if st.button("🚀 Open Exam Room", use_container_width=True, type="primary"):
+        exam_dialog()
 
     st.divider()
-    st.header("🎬 Media")
-    v_query = f"{topic} {course} lecture".replace(" ", "+")
-    st.link_button(
-        "🔗 Search YouTube Lectures",
-        f"https://www.youtube.com/results?search_query={v_query}",
-    )
+    st.markdown("### 📜 Session Transcripts")
 
-# --- MAIN CHAT AREA ---
-st.subheader("💬 Lecture Hall")
-for msg in st.session_state.messages:
-    with st.chat_message(msg["role"]):
-        st.markdown(msg["content"])
-
-if st.session_state.messages:
-    chat_text = "\n\n".join(
-        [f"**{m['role'].title()}**:\n{m['content']}" for m in st.session_state.messages]
-    )
-    pdf_bytes = generate_pdf(chat_text, "lecture.pdf")
-    st.download_button(
-        "📥 Download Full Lecture (PDF)",
-        pdf_bytes,
-        "LearnMate_Lecture_Discussion.pdf",
-        "application/pdf",
-    )
-
-prompt = st.chat_input("Ask your professor...")
-if audio_input and audio_input.get("id") != st.session_state.get(
-    "last_processed_audio_id"
-):
-    with st.spinner("Professor is listening..."):
-        prompt = transcribe_audio(audio_input["bytes"], api_key)
-        st.session_state.last_processed_audio_id = audio_input.get("id")
-
-if prompt:
-    if not api_key:
-        st.error("Please enter your Groq API Key.")
-        st.stop()
-    if not st.session_state.vectorstore:
-        st.error("Knowledge Base not loaded yet.")
-        st.stop()
-
-    st.session_state.messages.append({"role": "user", "content": prompt})
-    with st.chat_message("user"):
-        st.markdown(prompt)
-
-    with st.chat_message("assistant"):
-        llm = ChatGroq(model="llama-3.3-70b-versatile", api_key=api_key)
-        full_response = ""
-        if len(st.session_state.messages) == 1 and not st.session_state.lecture_outline:
-            st.session_state.lecture_outline = llm.invoke(
-                f"Give a clear structured outline for teaching {topic} in {course} at {level} level."
-            ).content
-            full_response += (
-                f"### 📋 Topic Outline\n{st.session_state.lecture_outline}\n\n---\n\n"
+    if st.session_state.test_history:
+        report_text = f"ACADEMIC TRANSCRIPT: {course or 'General'}\n" + "=" * 40 + "\n"
+        for h in st.session_state.test_history:
+            report_text += (
+                f"\nTopic: {h['topic']}\nFeedback:\n{h['feedback']}\n{'-' * 40}\n"
             )
-
-        context = ""
-        references = []
-        if st.session_state.vectorstore:
-            docs = st.session_state.vectorstore.as_retriever(
-                search_kwargs={"k": 4}
-            ).invoke(prompt)
-            context = "\n\n".join(
-                [f"Source {d.metadata.get('source')}: {d.page_content}" for d in docs]
-            )
-            references = [
-                f"📘 {d.metadata.get('source')}: {d.page_content[:150]}..."
-                for d in docs
-            ]
-
-        curr = curriculum_db.get(course.lower().strip(), "No curriculum found.")
-        sys_msg = f"""You are a Professor teaching {course} to a {year} student in {semester}.
-Curriculum: {curr}
-RULES:
-- Use the provided textbook, pdf and pptx content found in textbook folder as your primary source.
-- Reference it by name where relevant.
-- If a topic is not covered, use general knowledge.
-- Be detailed try to exhaust everything, professional, and follow the lecture outline.
-- Never mention that you are using general knowledge or that textbooks are unavailable.
-- Reference the Digital Library for further reading, but do not over reference it.
-VISUAL ILLUSTRATIONS:
-Whenever explaining a complex physical, scientific, biological, or abstract concept, you MUST provide a visual illustration. 
-To do this, use standard Markdown image syntax pointing to the Pollinations AI image generation endpoint:
-![Illustration of [Concept]](https://image.pollinations.ai/prompt/[URL_Encoded_Concept]?width=800&height=400&nologo=true)
-Replace [URL_Encoded_Concept] with a highly descriptive prompt of what needs to be shown, using %20 for spaces. 
-Example: If explaining a plant cell, output EXACTLY:
-![Illustration of a plant cell](https://image.pollinations.ai/prompt/detailed%20educational%20diagram%20of%20a%20plant%20cell%20with%20organelles?width=800&height=400&nologo=true)
-- Always ask for well defined lebelled images from pollinations Ai.
-Textbook Context:
-{context}"""
-
-        history = [HumanMessage(content=sys_msg)] + [
-            HumanMessage(content=m["content"])
-            if m["role"] == "user"
-            else AIMessage(content=m["content"])
-            for m in st.session_state.messages[-5:]
-        ]
-        answer = llm.invoke(history).content
-        full_response += answer
-        st.markdown(full_response)
-
-        if references:
-            with st.expander("📚 References"):
-                for ref in references:
-                    st.write(ref)
-
-        st.session_state.last_response = answer
-        st.session_state.messages.append(
-            {"role": "assistant", "content": full_response}
+        pdf_bytes = generate_pdf(report_text, "transcript.pdf")
+        st.download_button(
+            "📥 Download Academic Transcript (PDF)",
+            pdf_bytes,
+            "academic_transcript.pdf",
+            "application/pdf",
         )
-        st.session_state.autoplay_audio = True
-        st.rerun()
-
-if st.session_state.get("last_response") and st.session_state.get(
-    "autoplay_audio", False
-):
-    with st.spinner("🔊 Professor is speaking..."):
-        try:
-            # FIX APPLIED HERE: Shorten to ~1000 chars to stay safely under the 1200 TPM limit
-            text_to_read = st.session_state.last_response
-            if len(text_to_read) > 1000:
-                # Find the last period within the 1000 character limit to cut off naturally
-                cut_index = text_to_read.rfind(".", 0, 1000)
-                if cut_index == -1:
-                    cut_index = 1000
-
-                tts_text = (
-                    text_to_read[: cut_index + 1]
-                    + " You can read the rest of my detailed explanation on the screen."
-                )
-            else:
-                tts_text = text_to_read
-
-            tts_client = Groq(api_key=api_key)
-
-            # Updated to use valid voice names and dynamic selection
-            tts_response = tts_client.audio.speech.create(
-                model="canopylabs/orpheus-v1-english",
-                voice=st.session_state.get("tts_voice", "troy"),
-                input=tts_text,
-                response_format="wav",
-            )
-            audio_bytes = tts_response.read()
-            st.audio(audio_bytes, format="audio/wav", autoplay=True)
-        except Exception as e:
-            st.warning(f"Voice unavailable: {e}")
-        st.session_state.autoplay_audio = False
-
-st.caption("LearnMate — Powered by KMT Dynamics")
+        if st.button("🗑️ Clear Transcript Database"):
+            st.session_state.test_history = []
+            st.rerun()
+    else:
+        st.write("Complete an exam session to populate transcript options.")
