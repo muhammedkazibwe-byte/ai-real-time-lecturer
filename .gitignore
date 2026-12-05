@@ -5,3 +5,6 @@ __pycache__/
 .pytest_cache/
 chroma_db/
 *.log
+chroma_db/
+.streamlit/secrets.toml
+__pycache__/
