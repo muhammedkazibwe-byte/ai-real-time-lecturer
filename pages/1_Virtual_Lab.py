@@ -96,6 +96,21 @@ LABS = {
         "aim": "Dissect a frog or a rat on screen, layer by layer, and identify each organ and its job.",
         "skills": "Pinning, incision, opening the body wall, organ positions and functions, comparing two animals.",
     },
+    "Biology: Enzyme Activity (guided)": {
+        "file": "enzymes.html", "height": 1700, "levels": SEC,
+        "aim": "Show how temperature and pH change the rate of catalase breaking down hydrogen peroxide.",
+        "skills": "Fair testing, collecting gas, optimum temperature and pH, denaturation, graph reading.",
+    },
+    "Biology: Soil Experiments (guided)": {
+        "file": "soil.html", "height": 1700, "levels": SEC,
+        "aim": "Compare sandy soil, loam and clay for drainage, water retention, capillarity, composition and pH.",
+        "skills": "Drainage and retention, capillary rise, air, water and humus content, choosing soil for crops.",
+    },
+    "Biology: Anatomy and Classification of Specimens (guided)": {
+        "file": "specimens.html", "height": 1500, "levels": SEC,
+        "aim": "Observe, label and classify a leaf, flower, grasshopper and tilapia, and state their adaptations.",
+        "skills": "Observation, labelled biological drawing, adaptations, classification, magnification.",
+    },
     "Biochemistry: Protein Assay & Enzyme Kinetics": {
         "file": "biochemistry.html", "height": 2000, "levels": UNI,
         "aim": "Build a standard curve, measure an unknown protein, and find Km and Vmax.",
