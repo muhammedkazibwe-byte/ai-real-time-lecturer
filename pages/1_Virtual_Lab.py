@@ -31,6 +31,11 @@ LABS = {
         "aim": "Measure current and voltage, discover Ohm's law, and compare series and parallel circuits.",
         "skills": "Ammeter and voltmeter use, V-I graphs, gradient as resistance, total resistance.",
     },
+    "Physics: Pendulum (find g)": {
+        "file": "pendulum.html", "height": 1750, "levels": SEC,
+        "aim": "Plan an investigation, time a pendulum and find g from a T-squared against L graph.",
+        "skills": "Variables, timing 20 oscillations, results tables, graph gradient, reducing errors.",
+    },
     "Biochemistry: Protein Assay & Enzyme Kinetics": {
         "file": "biochemistry.html", "height": 2000, "levels": UNI,
         "aim": "Build a standard curve, measure an unknown protein, and find Km and Vmax.",
@@ -120,7 +125,7 @@ else:
 st.divider()
 with st.expander(":material/lightbulb: Ask the Professor about this experiment"):
     st.write(
-        "Go back to **app** (top of the left menu), then ask the Professor in the Lecture Chat, "
+        "Go back to **AI Lecturer** (top of the left menu), then ask the Professor in the Lecture Chat, "
         f"for example: *Explain the theory behind the {choice.split(':')[1].strip()} experiment "
         "and the common mistakes students make.*"
     )
