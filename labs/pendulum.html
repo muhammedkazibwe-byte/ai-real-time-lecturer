@@ -1,0 +1,90 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--ink:#14303A;--teal:#1F7A74;--gold:#E9A23B;--cream:#FAF6EE;--sand:#F1ECDF;--line:#E2DACB;--bad:#C0502F}
+*{box-sizing:border-box}body{margin:0;padding:14px;background:var(--cream);color:var(--ink);font:15px/1.5 Inter,Segoe UI,Arial,sans-serif}
+h2{font:600 1.2rem Poppins,Inter,sans-serif;margin:0 0 6px}h3{font:600 1rem Poppins,Inter,sans-serif;margin:0 0 8px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.scn{border-left:4px solid var(--gold);background:var(--sand)}
+.row{display:flex;gap:14px;flex-wrap:wrap}.row>*{flex:1 1 300px}
+select,input{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;max-width:100%}
+input[type=number]{width:84px}input[type=range]{width:100%;padding:0}
+button{font:600 .9rem Inter,sans-serif;border-radius:8px;border:1px solid var(--teal);background:var(--teal);color:#fff;padding:8px 14px;cursor:pointer}
+button.alt{background:#fff;color:var(--teal)}button:disabled{opacity:.45;cursor:default}
+table{border-collapse:collapse;width:100%;font-size:.88rem}th,td{border:1px solid var(--line);padding:5px 6px;text-align:center}th{background:var(--sand)}
+.ok{color:var(--teal);font-weight:600}.no{color:var(--bad);font-weight:600}.sm{font-size:.85rem;color:#5B6F76}
+.sw{font:600 1.5rem monospace;background:#14303A;color:#9be3d4;border-radius:8px;padding:4px 12px;display:inline-block;min-width:110px;text-align:center}
+.tbl{overflow-x:auto}
+</style></head><body>
+<h2>Physics: The simple pendulum</h2>
+<div class="card scn"><b>Scenario.</b> A village science club in Mbarara wants to estimate the acceleration due to gravity, <i>g</i>, using only a retort stand, a thread, a small metal bob, a metre rule and a stopwatch. You are asked to plan and carry out the investigation, then report your value of <i>g</i>.</div>
+
+<div class="card"><h3>1. Plan the investigation</h3>
+<p>Choose the best answer for each part.</p>
+<p>Variable you will change (independent): <select id="v1"><option value="">choose</option><option>Mass of the bob</option><option>Length of the pendulum, L</option><option>Time for 20 oscillations</option><option>Angle of release</option></select></p>
+<p>Variable you will measure (dependent): <select id="v2"><option value="">choose</option><option>Period, T (from the time for 20 oscillations)</option><option>Length of the pendulum, L</option><option>Colour of the bob</option><option>Mass of the bob</option></select></p>
+<p>One variable you must keep constant: <select id="v3"><option value="">choose</option><option>Angle of release (small, about 10°)</option><option>Length of the pendulum</option><option>Period</option><option>Reading of the stopwatch</option></select></p>
+<button class="alt" onclick="chkPlan()">Check my plan</button> <span id="planMsg"></span></div>
+
+<div class="card"><h3>2. Set up and take readings</h3>
+<div class="row"><div>
+<svg id="rig" viewBox="0 0 300 330" width="100%" style="max-width:340px;background:#fff;border:1px solid var(--line);border-radius:10px">
+<rect x="20" y="8" width="260" height="10" rx="3" fill="#7a5c3a"/><rect x="40" y="18" width="8" height="300" fill="#9aa5a8"/><rect x="25" y="312" width="70" height="10" rx="3" fill="#6b7a7e"/>
+<rect x="40" y="18" width="110" height="6" fill="#9aa5a8"/><circle cx="150" cy="21" r="4" fill="#14303A"/>
+<line id="str" x1="150" y1="21" x2="150" y2="150" stroke="#14303A" stroke-width="1.5"/><circle id="bob" cx="150" cy="160" r="10" fill="#C0502F" stroke="#14303A"/>
+<g transform="translate(262,24)"><rect x="-10" y="0" width="20" height="264" fill="#f6dd9a" stroke="#b38a2b"/><g id="rule" font-size="8" fill="#14303A"></g></g></svg>
+<p class="sm">Metre rule on the right: 0 cm at the pivot, 100 cm at the bottom.</p></div>
+<div><p>Length from pivot to centre of bob, L: <b id="Lv">60</b> cm</p>
+<input type="range" id="L" min="20" max="100" step="5" value="60" oninput="setL()">
+<p class="sm">Release angle is fixed at a small 10°. Each run times 20 complete oscillations.</p>
+<p><span class="sw" id="sw">0.0 s</span></p>
+<p><button id="go" onclick="run()">Release and time 20 oscillations</button></p>
+<p class="sm" id="runMsg">Take at least 5 readings with different lengths.</p></div></div></div>
+
+<div class="card"><h3>3. Results table</h3>
+<p class="sm">Work out T = t ÷ 20 and T² yourself (2 decimal places), then press Check.</p>
+<div class="tbl"><table><thead><tr><th>L (cm)</th><th>t for 20 osc (s)</th><th>T (s)</th><th>T² (s²)</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+<p><button class="alt" onclick="chkTable()">Check my calculations</button> <button class="alt" onclick="clearAll()">Clear table</button></p></div>
+
+<div class="card"><h3>4. Graph of T² against L</h3>
+<canvas id="cv" width="560" height="340" style="width:100%;max-width:620px;background:#fff;border:1px solid var(--line);border-radius:10px"></canvas>
+<p><button class="alt" onclick="fit=true;draw()">Draw line of best fit</button></p>
+<p>Gradient of your line (s² per m): <input type="number" id="gr" step="0.01"> &nbsp; Calculate g = 4π² ÷ gradient: <input type="number" id="gv" step="0.01"> m/s²
+<button class="alt" onclick="chkG()">Check</button></p><p id="gMsg"></p></div>
+
+<div class="card"><h3>5. Reasoning</h3>
+<p>Why do we time 20 oscillations instead of one? <select id="q1"><option value="">choose</option><option>It reduces the percentage error caused by reaction time</option><option>It makes the pendulum swing faster</option><option>It increases g</option></select>
+<button class="alt" onclick="chkQ()">Check</button> <span id="qMsg"></span></p></div>
+
+<div class="card"><h3>Your score</h3><p id="score" style="font-size:1.1rem;font-weight:600">0 / 12</p><p class="sm">Plan 3 · Readings 2 · Calculations 2 · Graph line 1 · Gradient and g 3 · Reasoning 1</p></div>
+
+<script>
+var G=9.78+Math.random()*.08,rows=[],fit=false,S={plan:0,read:0,calc:0,line:0,g:0,q:0},$=function(i){return document.getElementById(i)},ang=0,busy=false;
+(function(){var h='';for(var i=0;i<=100;i+=10){var y=i*2.64;h+='<line x1="-10" x2="-2" y1="'+y+'" y2="'+y+'" stroke="#14303A"/><text x="-12" y="'+(y+3)+'" text-anchor="end">'+i+'</text>'}$('rule').innerHTML=h})();
+function pos(a){var L=+$('L').value,px=21+L*2.64,x=150+px*Math.sin(a),y=21+px*Math.cos(a);$('str').setAttribute('x2',x);$('str').setAttribute('y2',y);$('bob').setAttribute('cx',x);$('bob').setAttribute('cy',y)}
+function setL(){$('Lv').textContent=$('L').value;pos(0)}
+function score(){var t=0;for(var k in S)t+=S[k];$('score').textContent=t+' / 12'}
+function chkPlan(){var a=$('v1').value==='Length of the pendulum, L',b=$('v2').value.indexOf('Period')==0,c=$('v3').value.indexOf('Angle')==0,n=a+b+c;S.plan=n;score();
+$('planMsg').innerHTML=n==3?'<span class="ok">✓ Good plan.</span>':'<span class="no">✗ '+n+' of 3 correct. Hint: change L, measure T, keep the angle small and fixed.</span>'}
+function run(){if(busy)return;var L=+$('L').value;if(rows.some(function(r){return r.L==L})){$('runMsg').innerHTML='<span class="no">You already have a reading at '+L+' cm. Choose a different length.</span>';return}
+if(rows.length>=8){$('runMsg').textContent='Table full (8 readings).';return}
+busy=true;$('go').disabled=true;var T=2*Math.PI*Math.sqrt(L/100/G),t=20*T+(Math.random()-.5)*.8,t0=performance.now(),D=2600;
+(function f(now){var p=Math.min((now-t0)/D,1);ang=.1745*Math.cos(2*Math.PI*20*p)*(1-.05*p);pos(ang);$('sw').textContent=(t*p).toFixed(1)+' s';
+if(p<1)requestAnimationFrame(f);else{pos(0);busy=false;$('go').disabled=false;rows.push({L:L,t:Math.round(t*10)/10,T:'',T2:'',ok:null});rows.sort(function(a,b){return a.L-b.L});render();
+S.read=rows.length>=5?2:rows.length>=3?1:0;score();$('runMsg').textContent=rows.length+' reading(s) taken.'}})(t0)}
+function render(){$('tb').innerHTML=rows.map(function(r,i){return '<tr><td>'+r.L+'</td><td>'+r.t.toFixed(1)+'</td><td><input type="number" step="0.01" value="'+r.T+'" onchange="rows['+i+'].T=this.value"></td><td><input type="number" step="0.01" value="'+r.T2+'" onchange="rows['+i+'].T2=this.value"></td><td>'+(r.ok===null?'':r.ok?'<span class="ok">✓</span>':'<span class="no">✗</span>')+'</td></tr>'}).join('');draw()}
+function chkTable(){if(!rows.length)return;var good=0;rows.forEach(function(r){var T=r.t/20;r.ok=Math.abs(+r.T-T)<=.02&&Math.abs(+r.T2-T*T)<=.04&&r.T!==''&&r.T2!==''?true:false;if(r.ok)good++});
+S.calc=good==rows.length?2:good>0?1:0;score();render()}
+function clearAll(){rows=[];fit=false;S.read=S.calc=S.line=0;score();render();$('runMsg').textContent='Table cleared.'}
+function fitLine(){var n=rows.length,sx=0,sy=0,sxx=0,sxy=0;rows.forEach(function(r){var x=r.L/100,y=Math.pow(r.t/20,2);sx+=x;sy+=y;sxx+=x*x;sxy+=x*y});var m=(n*sxy-sx*sy)/(n*sxx-sx*sx);return{m:m,c:(sy-m*sx)/n}}
+function draw(){var c=$('cv'),g=c.getContext('2d'),W=c.width,H=c.height,l=56,b=44,r=14,t=14,X=function(v){return l+v/1.1*(W-l-r)},Y=function(v){return H-b-v/4.5*(H-b-t)};
+g.clearRect(0,0,W,H);g.strokeStyle='#E2DACB';g.fillStyle='#14303A';g.font='11px Inter,Arial';g.textAlign='center';
+for(var i=0;i<=11;i++){var v=i/10;g.beginPath();g.moveTo(X(v),t);g.lineTo(X(v),H-b);g.stroke();if(i%2==0)g.fillText(v.toFixed(1),X(v),H-b+14)}
+g.textAlign='right';for(i=0;i<=9;i++){v=i/2;g.beginPath();g.moveTo(l,Y(v));g.lineTo(W-r,Y(v));g.stroke();g.fillText(v.toFixed(1),l-6,Y(v)+4)}
+g.strokeStyle='#14303A';g.strokeRect(l,t,W-l-r,H-b-t);g.textAlign='center';g.fillText('L (m)',W/2,H-8);g.save();g.translate(14,H/2);g.rotate(-Math.PI/2);g.fillText('T² (s²)',0,0);g.restore();
+g.fillStyle='#C0502F';rows.forEach(function(q){g.beginPath();g.arc(X(q.L/100),Y(Math.pow(q.t/20,2)),4,0,7);g.fill()});
+if(fit&&rows.length>=3){var f=fitLine();g.strokeStyle='#1F7A74';g.lineWidth=2;g.beginPath();g.moveTo(X(0),Y(f.c));g.lineTo(X(1.05),Y(f.m*1.05+f.c));g.stroke();g.lineWidth=1;S.line=1;score()}}
+function chkG(){if(rows.length<3){$('gMsg').innerHTML='<span class="no">Take at least 3 readings and draw the line first.</span>';return}var f=fitLine(),gr=+$('gr').value,gv=+$('gv').value,a=Math.abs(gr-f.m)/f.m<.1,b=Math.abs(gv-G)/G<.06,cons=gr>0&&Math.abs(gv-4*Math.PI*Math.PI/gr)<.3;
+S.g=(a?1:0)+(cons?1:0)+(b?1:0);score();$('gMsg').innerHTML=(a?'<span class="ok">✓ Gradient is close to the best-fit line.</span> ':'<span class="no">✗ Gradient: use Δ(T²) ÷ ΔL with two points far apart on your line.</span> ')+(cons?'<span class="ok">✓ g matches your gradient.</span> ':'<span class="no">✗ g should equal 4π² ÷ gradient (4π² ≈ 39.5).</span> ')+(b?'<span class="ok">✓ Your g is within 6% of the accepted value (about 9.8 m/s²).</span>':'<span class="no">✗ Your g is not yet within 6% of the accepted value.</span>')}
+function chkQ(){var ok=$('q1').value.indexOf('reduces')>-1;S.q=ok?1:0;score();$('qMsg').innerHTML=ok?'<span class="ok">✓ Reaction time is the same for 1 or 20 oscillations, so its effect is shared out.</span>':'<span class="no">✗ Think about the error from starting and stopping the stopwatch.</span>'}
+setL();draw();
+</script></body></html>
