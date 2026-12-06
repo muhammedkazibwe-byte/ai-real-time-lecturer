@@ -1,0 +1,143 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Organic Qualitative Analysis: Functional Groups (A-level)</title><style>
+:root{--ink:#14303A;--lagoon:#1F7A74;--gold:#E9A23B;--terra:#C0502F;--cream:#FAF6EE;--line:#d9d2c3;--muted:#5b6f76;--sand:#f1ebdd}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:var(--ink);font-size:15px}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:0 0 4px} h2{font-size:14px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--lagoon)}
+.hint{color:var(--muted);font-size:13px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+button,select{font:inherit;max-width:100%}
+button{background:var(--lagoon);color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:600}
+button:hover:not(:disabled){filter:brightness(1.1)} button:disabled{background:#b9c4c6;cursor:not-allowed}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+select{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.teach{border-left:4px solid var(--gold);background:#fffaf0}
+.teach .who{display:flex;gap:10px;align-items:center;margin-bottom:6px;font-weight:700}
+.teach .who span{background:var(--ink);color:#fff;border-radius:20px;font-size:11px;padding:2px 9px;letter-spacing:.04em;font-weight:600}
+.say{font-size:15px;line-height:1.5}.why{margin-top:8px;font-size:13.5px;color:#7a5410;background:#fff3d6;border-radius:8px;padding:7px 10px}
+.res{margin-top:10px;padding:9px 11px;border-radius:8px;background:#e8f5ee;border:1px solid #a9d7bd;font-size:14px;line-height:1.5}
+.hide{display:none}
+svg.app{width:100%;max-height:380px;height:auto;border:1px solid var(--line);border-radius:8px;background:#fcfbf7;display:block}
+table{border-collapse:collapse;width:100%;font-size:13.5px} th,td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top} th{background:var(--sand)}
+.tw{overflow-x:auto}
+.prog{height:6px;background:#eee6d6;border-radius:4px;overflow:hidden;margin-bottom:10px}.prog i{display:block;height:100%;background:var(--lagoon);width:0;transition:width .3s}
+.sum li{margin:5px 0}.sum{line-height:1.5}
+.hico{display:inline-block !important;width:26px;height:26px;vertical-align:-5px;margin-right:8px;stroke:#1F7A74;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+</style></head><body><div class="wrap">
+<h1><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>Organic Qualitative Analysis: Functional Groups (A-level)</h1><div class="hint" style="margin-bottom:10px">Paper P525/3, Question 3. Your teacher identifies an unknown organic compound with bench tests.</div>
+<div class="prog"><i id="prog"></i></div>
+<div class="grid"><div>
+<div class="card teach"><div class="who"><span id="stepn">Step</span> Your teacher</div><h2 id="tt"></h2><div class="say" id="say"></div><div class="why hide" id="why"></div>
+<div class="row"><button class="ghost" id="pv">Back</button><button id="go">Show me</button><button id="nx">Next step</button></div><div class="res hide" id="res"></div></div>
+</div><div class="card"><h2>Apparatus</h2><div id="app"></div><div class="hint" id="cap" style="margin-top:6px;min-height:20px"></div></div></div>
+<div class="card hide" id="nb"><h2>Your notebook</h2><div class="tw"><table><thead><tr><th>Test</th><th>Observation</th><th>Inference</th></tr></thead><tbody id="nbody"></tbody></table></div></div>
+<div class="card hide" id="fin"><h2>What you have learned</h2><div class="sum" id="sum"></div><div class="row"><button id="again">Try another one</button></div></div>
+</div><script>
+const $=s=>document.querySelector(s);
+function tubeSVG(f){
+  f=f||{};const liq=f.liq||'none',ppt=f.ppt||[],W=240,H=300;
+  let s=`<svg class="app" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  if(f.flame) s+=`<g><ellipse cx="120" cy="272" rx="14" ry="26" fill="${f.sooty?'#d98a1f':'#5aa6ff'}" opacity=".9"/><ellipse cx="120" cy="278" rx="7" ry="14" fill="${f.sooty?'#f5c24a':'#cfe6ff'}"/>${f.sooty?'<circle cx="112" cy="236" r="5" fill="#333" opacity=".5"/><circle cx="130" cy="226" r="4" fill="#333" opacity=".4"/>':''}<rect x="104" y="288" width="32" height="8" rx="2" fill="#555"/></g>`;
+  s+=`<path d="M82 50 V215 A38 38 0 0 0 158 215 V50" fill="#eef6f8" stroke="#6b8a93" stroke-width="3"/>`;
+  if(liq!=='none') s+=`<path d="M85 112 V215 A35 35 0 0 0 155 215 V112 Z" fill="${liq}" opacity=".85"/>`;
+  ppt.forEach((c,i)=>{const h=18+i*0; s+=`<path d="M86 ${196-i*12} V215 A34 34 0 0 0 154 215 V${196-i*12} Z" fill="${c}" opacity="${ppt.length>1?.75:.95}"/>`});
+  if(f.mirror) s+=`<path d="M86 130 V215 A34 34 0 0 0 154 215 V130" fill="none" stroke="#d8dde0" stroke-width="5"/><path d="M92 140 V210" stroke="#fff" stroke-width="2" opacity=".8"/>`;
+  if(f.gas) for(let i=0;i<7;i++) s+=`<circle cx="${96+i*8}" cy="${150+((i*37)%50)}" r="${3+i%3}" fill="#fff" stroke="#9fb8c0" opacity=".9"><animate attributeName="cy" from="${200-(i*13)%40}" to="110" dur="${1.2+i*.15}s" repeatCount="indefinite"/></circle>`;
+  if(f.fumes) s+=`<path d="M100 48 C90 20 130 20 120 -4" stroke="${f.fumes}" stroke-width="14" fill="none" opacity=".55" stroke-linecap="round"/>`;
+  s+=`<rect x="76" y="44" width="88" height="8" rx="3" fill="#6b8a93"/>`;
+  if(f.lab) s+=`<text x="120" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#14303A">${f.lab}</text>`;
+  return s+'</svg>';
+}
+let i=-1,busy=false,timers=[];
+function play(frames,done){frames.forEach((f,k)=>timers.push(setTimeout(()=>{ $('#app').innerHTML=f.raw||tubeSVG(f); if(f.cap)$('#cap').textContent=f.cap; if(k==frames.length-1)done&&done();},k*1300)));}
+function show(){
+  const s=STEPS[i];$('#prog').style.width=((i+1)/STEPS.length*100)+'%';
+  $('#stepn').textContent='Step '+(i+1)+' of '+STEPS.length;$('#tt').textContent=s.t;
+  $('#say').innerHTML=s.say;$('#why').innerHTML=s.why?'<b>Why we do this:</b> '+s.why:'';$('#why').classList.toggle('hide',!s.why);
+  $('#res').classList.add('hide');$('#go').textContent=s.btn||'Show me';$('#go').disabled=false;$('#nx').disabled=true;$('#pv').disabled=i==0;
+  $('#cap').textContent=s.cap||'';
+  if(s.pre) $('#app').innerHTML=s.pre.raw||tubeSVG(s.pre);
+  if(s.auto) run();
+}
+function run(){
+  const s=STEPS[i];if(busy)return;busy=true;$('#go').disabled=true;
+  const r=s.run();
+  const fin=()=>{busy=false;if(r.res){$('#res').innerHTML=r.res;$('#res').classList.remove('hide');}
+    if(r.row&&!s.done){addRow(r.row);}s.done=true;$('#nx').disabled=false;$('#go').disabled=false;$('#go').textContent='Watch again';
+    if(i==STEPS.length-1)$('#nx').disabled=true; if(r.after)r.after();};
+  if(r.frames&&r.frames.length)play(r.frames,fin);else fin();
+}
+function addRow(r){$('#nb').classList.remove('hide');const tr=document.createElement('tr');tr.innerHTML=r.map(x=>`<td>${x}</td>`).join('');$('#nbody').appendChild(tr);tr.scrollIntoView({block:'nearest'});}
+function nxt(){if(i<STEPS.length-1){i++;show();}}
+function prv(){if(i>0){timers.forEach(clearTimeout);busy=false;i--;show();$('#nx').disabled=false;}}
+function startOver(){timers.forEach(clearTimeout);busy=false;$('#nbody').innerHTML='';$('#nb').classList.add('hide');STEPS.length=0;build();i=-1;nxt();}
+document.addEventListener('DOMContentLoaded',()=>{$('#go').onclick=run;$('#nx').onclick=nxt;$('#pv').onclick=prv;$('#again').onclick=()=>{startOver()};build();nxt();});
+
+
+const STEPS=[];
+const O='#f3a33a';
+// tests: [name, reagent label, key]
+const TESTS=[
+ ['Smell and solubility in water','phys'],['Burn a small amount on a spatula','burn'],['Litmus paper','lit'],['Sodium carbonate solution','na2co3'],
+ ['Neutral iron(III) chloride','fecl3'],['Bromine water','br2'],['2,4-DNPH','dnph'],['Tollens\' reagent (warm)','tollens'],['Fehling\'s solution (heat)','fehling'],['Acidified potassium dichromate(VI) (warm)','dich']
+];
+const WHY={phys:'Smell and solubility give early clues. Small polar molecules such as alcohols, acids, aldehydes and ketones mix with water; esters, alkenes and benzene compounds mostly do not.',
+ burn:'Compounds with a high proportion of carbon (alkenes, benzene rings) burn with a smoky, yellow flame. Compounds with oxygen burn cleaner.',
+ lit:'Litmus shows if the compound is acidic (red) or basic (blue).',
+ na2co3:'Only a strong enough acid, such as a carboxylic acid, reacts with a carbonate to release carbon dioxide. Phenol is too weak.',
+ fecl3:'A violet colour with neutral iron(III) chloride is the test for a phenol.',
+ br2:'Bromine water is decolourised by a C=C double bond (an alkene), and by phenol and phenylamine, which also give a white precipitate.',
+ dnph:'2,4-dinitrophenylhydrazine gives an orange or yellow precipitate with any carbonyl compound: aldehydes and ketones.',
+ tollens:'Tollens\' reagent is gently reduced by an aldehyde to silver, which coats the tube like a mirror. Ketones are not oxidised.',
+ fehling:'Fehling\'s solution is reduced by aliphatic aldehydes, giving a brick-red precipitate of copper(I) oxide. Ketones do not react.',
+ dich:'Orange dichromate(VI) turns green when it oxidises a primary or secondary alcohol or an aldehyde. Ketones, phenols and acids do not react.'};
+const C={
+ ethanol:{n:'ethanol',grp:'an alcohol',phys:['Colourless liquid with a sweet, spirit smell. Mixes completely with water.','Alcohol or small carbonyl, acid, ester? Polar and small.'],burn:['Burns with a clean pale blue flame.','Low carbon ratio: not an alkene or aromatic.'],lit:['No change in colour.','Neutral compound.'],na2co3:['No effervescence.','Not a carboxylic acid.'],fecl3:['No colour change (stays yellow).','Not a phenol.'],br2:['Orange colour stays.','No C=C bond.'],dnph:['No precipitate.','No C=O group.'],tollens:['No silver mirror.','Not an aldehyde.'],fehling:['Stays blue.','Not an aldehyde.'],dich:['Orange turns green.','A primary or secondary alcohol, or an aldehyde, has been oxidised.'],
+  final:'Not a carbonyl (DNPH negative), not an acid (no fizz), not a phenol (no violet) and no C=C. Dichromate turns green. With Tollens\' negative, it is <b>an alcohol</b>: ethanol.'},
+ phenol:{n:'phenol',grp:'a phenol',phys:['Colourless crystals with a strong antiseptic smell. Dissolves only slightly in cold water.','Aromatic OH compound likely.'],burn:['Burns with a smoky yellow flame.','High carbon ratio: aromatic or unsaturated.'],lit:['Turns blue litmus faintly red.','Weakly acidic.'],na2co3:['No effervescence.','Weaker acid than a carboxylic acid.'],fecl3:['Violet colour appears.','<b>A phenol is present.</b>'],br2:['Bromine water is decolourised and a white precipitate forms.','Phenol (activated ring) or an amine.'],dnph:['No precipitate.','No C=O group.'],tollens:['No silver mirror.','Not an aldehyde.'],fehling:['Stays blue.','Not an aldehyde.'],dich:['Orange stays orange.','Not a primary or secondary alcohol.'],
+  final:'Antiseptic smell, smoky flame, a <b>violet colour with neutral FeCl<sub>3</sub></b> and a white precipitate with bromine water show <b>a phenol</b>.'},
+ ethanal:{n:'ethanal',grp:'an aldehyde',phys:['Colourless, volatile liquid with a sharp fruity smell. Mixes with water.','Small polar compound.'],burn:['Burns with a pale blue flame.','Low carbon ratio.'],lit:['No change.','Neutral.'],na2co3:['No effervescence.','Not an acid.'],fecl3:['No colour change.','Not a phenol.'],br2:['Orange colour stays.','No C=C bond.'],dnph:['Orange precipitate.','<b>A carbonyl group (aldehyde or ketone).</b>'],tollens:['A silver mirror forms on the tube.','<b>An aldehyde</b>: oxidised, silver ions reduced to silver.'],fehling:['Blue solution turns to a brick-red precipitate.','<b>An aliphatic aldehyde</b>.'],dich:['Orange turns green.','Aldehyde oxidised to an acid.'],
+  final:'DNPH positive shows a carbonyl. A silver mirror with Tollens\' and a brick-red precipitate with Fehling\'s separate the aldehyde from a ketone: <b>an aldehyde</b>.'},
+ propanone:{n:'propanone',grp:'a ketone',phys:['Colourless liquid with a sweet smell (like nail varnish remover). Mixes with water.','Small polar compound.'],burn:['Burns with a slightly yellow, almost clean flame.','Low carbon ratio.'],lit:['No change.','Neutral.'],na2co3:['No effervescence.','Not an acid.'],fecl3:['No colour change.','Not a phenol.'],br2:['Orange colour stays.','No C=C bond.'],dnph:['Orange precipitate.','<b>A carbonyl group (aldehyde or ketone).</b>'],tollens:['No silver mirror.','Not an aldehyde.'],fehling:['Stays blue.','Not an aldehyde.'],dich:['Orange stays orange.','A ketone is not oxidised.'],
+  final:'DNPH positive shows a carbonyl. Tollens\', Fehling\'s and dichromate are all negative, so it is <b>a ketone</b>.'},
+ ethanoic:{n:'ethanoic acid',grp:'a carboxylic acid',phys:['Colourless liquid with a sharp vinegar smell. Mixes with water.','Small polar compound; vinegar smell suggests an acid.'],burn:['Burns with a pale blue flame.','Low carbon ratio.'],lit:['Blue litmus turns red.','<b>Acidic.</b>'],na2co3:['Effervescence. The gas turns limewater milky.','<b>A carboxylic acid</b> releasing carbon dioxide.'],fecl3:['No violet colour.','Not a phenol.'],br2:['Orange colour stays.','No C=C bond.'],dnph:['No precipitate.','No C=O of aldehyde or ketone.'],tollens:['No silver mirror.','Not an aldehyde.'],fehling:['Stays blue.','Not an aldehyde.'],dich:['Orange stays orange.','Cannot be oxidised further.'],
+  final:'Vinegar smell, litmus turns red and the <b>carbonate fizzes</b>: <b>a carboxylic acid</b>.'},
+ ester:{n:'ethyl ethanoate',grp:'an ester',phys:['Colourless liquid with a sweet, fruity smell (pear drops). Forms a separate layer on water.','Fruity smell and insoluble: an ester is likely.'],burn:['Burns with a yellow flame.','Moderate carbon ratio.'],lit:['No change.','Neutral.'],na2co3:['No effervescence.','Not an acid.'],fecl3:['No colour change.','Not a phenol.'],br2:['Orange colour stays.','No C=C bond.'],dnph:['No precipitate.','No aldehyde or ketone group.'],tollens:['No silver mirror.','Not an aldehyde.'],fehling:['Stays blue.','Not an aldehyde.'],dich:['Orange stays orange.','Not an alcohol or aldehyde.'],
+  final:'Every functional-group test is negative, but the <b>fruity smell and a layer that floats on water</b> point to <b>an ester</b>. Confirm by heating with NaOH(aq): the layer disappears and the smell goes.'},
+ alkene:{n:'cyclohexene',grp:'an alkene',phys:['Colourless liquid with a mild, sweet smell. Does not mix with water and floats on it.','Non-polar, so likely a hydrocarbon.'],burn:['Burns with a smoky yellow flame.','High carbon ratio: unsaturated or aromatic.'],lit:['No change.','Neutral.'],na2co3:['No effervescence.','Not an acid.'],fecl3:['No colour change.','Not a phenol.'],br2:['Orange bromine water is decolourised quickly. No precipitate.','<b>A C=C double bond (unsaturation).</b>'],dnph:['No precipitate.','No carbonyl group.'],tollens:['No silver mirror.','Not an aldehyde.'],fehling:['Stays blue.','Not an aldehyde.'],dich:['Orange stays orange.','Not an alcohol or aldehyde.'],
+  final:'Insoluble, burns with a <b>smoky flame</b> and <b>decolourises bromine water without a precipitate</b>: <b>an alkene</b>.'},
+ amine:{n:'phenylamine',grp:'an amine',phys:['Oily, brown-tinged liquid with a fishy smell. Sinks in water and does not mix.','Fishy smell suggests an amine.'],burn:['Burns with a very smoky flame.','High carbon ratio: aromatic.'],lit:['Slowly turns red litmus faintly blue.','Weakly basic.'],na2co3:['No effervescence.','Not an acid.'],fecl3:['No violet colour (a dull colour only).','Not a phenol.'],br2:['Decolourised and a white precipitate forms.','Activated aromatic ring: phenol or amine. Litmus and smell show the amine.'],dnph:['No precipitate.','No carbonyl group.'],tollens:['No silver mirror.','Not an aldehyde.'],fehling:['Stays blue.','Not an aldehyde.'],dich:['Slowly darkens, no clean green.','No simple alcohol or aldehyde.'],
+  final:'<b>Fishy smell</b>, a weakly <b>basic</b> litmus result, no violet with FeCl<sub>3</sub> and a white precipitate with bromine water: <b>an amine</b> (aromatic).'}
+};
+const VIS={phys:k=>({lab:'Smell and water',liq:'#e9f2f5',ppt:k=='ester'||k=='alkene'?[]:[],cap:''}),
+ burn:k=>({lab:'Burning',liq:'none',flame:1,sooty:['phenol','alkene','amine','ester'].includes(k)}),
+ lit:k=>({lab:'Litmus',liq:k=='ethanoic'?'#f0b4b4':k=='amine'?'#b9c6ee':'#d9c7e6'}),
+ na2co3:k=>({lab:'+ Na2CO3',liq:'#f6fafc',gas:k=='ethanoic'}),
+ fecl3:k=>({lab:'+ FeCl3',liq:k=='phenol'?'#7a4fb0':'#e6d58a'}),
+ br2:(k)=>({lab:'+ Br2 water',liq:['phenol','alkene','amine'].includes(k)?'#f6fafc':'#f0a43a',ppt:['phenol','amine'].includes(k)?['#ffffff']:[]}),
+ dnph:k=>({lab:'+ 2,4-DNPH',liq:['ethanal','propanone'].includes(k)?'#f6d9a0':'#f6e48f',ppt:['ethanal','propanone'].includes(k)?['#f08a1a']:[]}),
+ tollens:k=>({lab:'Tollens, warm',liq:'#f6fafc',mirror:k=='ethanal',flame:1}),
+ fehling:k=>({lab:'Fehling, heat',liq:k=='ethanal'?'#cfe0e6':'#3d6fd0',ppt:k=='ethanal'?['#b5381a']:[],flame:1}),
+ dich:k=>({lab:'K2Cr2O7 + H2SO4',liq:['ethanol','ethanal'].includes(k)?'#3d8a4a':k=='amine'?'#7a5a2a':'#e9801c',flame:1})};
+let last='',K;
+function build(){
+  $('#fin').classList.add('hide');
+  const keys=Object.keys(C);let k;do{k=keys[Math.floor(Math.random()*keys.length)]}while(k==last);last=k;K=k;const D=C[k];
+  STEPS.push({t:'The problem',say:'You have been given an unknown organic liquid, <b>Compound Z</b>. It is one of: an alcohol, a phenol, an aldehyde, a ketone, a carboxylic acid, an ester, an alkene or an amine. We find the functional group by running a short series of tests, and every negative result counts as evidence too.',
+   why:'In the exam, write for each test: the test, the observation and the inference. Never write the answer without the evidence.',btn:'Open the bottle',pre:{lab:'Compound Z',liq:'#eef5f7'},
+   run:()=>({frames:[{lab:'Compound Z',liq:'#eef5f7',cap:'A colourless-looking liquid, ready to test.'}],res:'Now we test it. Press <b>Next step</b>.'})});
+  TESTS.forEach(([name,key],j)=>{
+    STEPS.push({t:'Test '+(j+1)+': '+name,say:'We '+(key=='phys'?'smell the liquid carefully (wafting, never sniffing directly) and add it to water.':key=='burn'?'burn a drop on a spatula in the Bunsen flame.':'add a few drops of Compound Z to the reagent in a test tube'+(['tollens','fehling','dich'].includes(key)?' and warm in a water bath.':'.')),
+     why:WHY[key],run:()=>({frames:[{lab:name,liq:'none'},Object.assign(VIS[key](k),{cap:D[key][0]})],
+       row:[name,D[key][0],D[key][1]],res:'<b>Observation:</b> '+D[key][0]+'<br><b>Inference:</b> '+D[key][1]})});
+  });
+  STEPS.push({t:'Conclusion',say:'Now we join the evidence together:<br><br>'+D.final+'<br><br>Compound Z is <b>'+D.grp+'</b>.',btn:'Finish',
+   run:()=>({after:()=>{
+    $('#sum').innerHTML='<ul><li>Compound Z was <b>'+D.n+'</b>, '+D.grp+'.</li><li>The order: physical properties, burning, litmus and sodium carbonate, FeCl<sub>3</sub>, bromine water, then DNPH, Tollens\' and Fehling\'s, then dichromate.</li><li>DNPH separates carbonyls (aldehyde or ketone) from everything else. Tollens\' or Fehling\'s then separate an aldehyde from a ketone.</li><li>Fehling\'s works for aliphatic aldehydes only; Tollens\' also works for aromatic ones.</li><li>Common mistakes: writing "it is an aldehyde" with no test result, forgetting to warm Tollens\' and Fehling\'s, and writing "turns clear" instead of "turns colourless".</li></ul>';
+    $('#fin').classList.remove('hide');$('#fin').scrollIntoView({block:'nearest'});},res:'Press <b>Try another one</b> for a different unknown.'})});
+}
+
+</script></body></html>
