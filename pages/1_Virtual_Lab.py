@@ -61,6 +61,26 @@ LABS = {
         "aim": "Experiment freely on a 3D bench with a pendulum and a spring. Change length, mass and gravity.",
         "skills": "Testing predictions, controlling variables, comparing measured values with formulae.",
     },
+    "Chemistry: Rates of Reaction (guided)": {
+        "file": "rates.html", "height": 1500, "levels": SEC,
+        "aim": "Show how the concentration of a solution changes the speed of a reaction (disappearing cross).",
+        "skills": "Fair testing, timing, rate = 1 / time, straight-line graph, collision theory.",
+    },
+    "Chemistry: Heat of Neutralisation (guided)": {
+        "file": "enthalpy.html", "height": 1700, "levels": SEC,
+        "aim": "Measure the temperature rise when acid meets alkali and calculate the enthalpy change.",
+        "skills": "Calorimetry, Q = mcΔT, moles, exothermic reactions, sources of error.",
+    },
+    "Chemistry: Qualitative Analysis of Salts (guided)": {
+        "file": "qualitative.html", "height": 1800, "levels": SEC,
+        "aim": "Identify the positive and negative ions in unknown salts using NaOH, ammonia, barium nitrate and silver nitrate.",
+        "skills": "Precipitates, excess reagent, anion tests, writing test, observation and conclusion.",
+    },
+    "Chemistry: Reactivity Series of Metals (guided)": {
+        "file": "reactivity.html", "height": 1500, "levels": SEC,
+        "aim": "Rank magnesium, zinc, iron and copper using dilute acid and displacement from copper(II) sulphate.",
+        "skills": "Fair testing, observing gas and displacement, building the reactivity series.",
+    },
     "Biochemistry: Protein Assay & Enzyme Kinetics": {
         "file": "biochemistry.html", "height": 2000, "levels": UNI,
         "aim": "Build a standard curve, measure an unknown protein, and find Km and Vmax.",
