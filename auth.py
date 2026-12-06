@@ -9,6 +9,8 @@ import os
 
 import streamlit as st
 
+import theme
+
 LEVELS = {
     "primary": "Primary (P1 to P7)",
     "secondary": "Secondary (S1 to S6)",
@@ -82,7 +84,7 @@ def _login_form(sb):
     with st.form("login_form"):
         email = st.text_input("Email")
         password = st.text_input("Password", type="password")
-        go = st.form_submit_button("Log in", use_container_width=True, type="primary")
+        go = st.form_submit_button("Log in", width="stretch", type="primary")
     if go:
         if not email or not password:
             st.error("Enter your email and password.")
@@ -113,9 +115,9 @@ def _signup_form(sb):
         email = st.text_input("Email (parents can use theirs for young learners)")
         password = st.text_input("Password", type="password")
         go = st.form_submit_button(
-            "Create my account", use_container_width=True, type="primary"
+            "Create my account", width="stretch", type="primary"
         )
-    st.caption("🧪 The Virtual Lab is for secondary and university students.")
+    st.caption(":material/science: The Virtual Lab is for secondary and university students.")
     if go:
         if not name.strip() or not email.strip() or not password:
             st.error("Please fill in your name, email and a password.")
@@ -139,35 +141,79 @@ def _signup_form(sb):
             st.error(f"Could not create the account: {e}")
 
 
+HERO_CSS = """
+<style>
+.ns-hero{ min-height:600px; border-radius:18px; background-size:cover; background-position:center;
+  padding:1.7rem 1.8rem; display:flex; flex-direction:column; justify-content:space-between; color:#fff; }
+.ns-hero-logo{ height:42px; width:auto; align-self:flex-start; }
+.ns-hero h2{ color:#fff !important; font-size:1.9rem !important; line-height:1.2; margin:0 0 .6rem 0; }
+.ns-hero p{ color:#E8F1F0; max-width:30rem; margin:0 0 1.1rem 0; }
+.ns-hero ul{ list-style:none; padding:0; margin:0; display:grid; gap:.6rem; }
+.ns-hero li{ display:flex; gap:.7rem; align-items:center; font-weight:500; }
+.ns-hero li svg{ width:22px; height:22px; stroke:#E9A23B; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+@media (max-width:640px){ .ns-hero{ min-height:300px; } .ns-hero h2{ font-size:1.4rem !important; } .ns-hero ul{ display:none; } }
+</style>
+"""
+
+_I_BOOK = '<svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>'
+_I_FLASK = '<svg viewBox="0 0 24 24"><path d="M10 2v7.5a2 2 0 0 1-.2.9L4.7 20.5a1 1 0 0 0 .9 1.5h12.8a1 1 0 0 0 .9-1.5l-5.1-10.1a2 2 0 0 1-.2-.9V2"/><path d="M8.5 2h7M7 16h10"/></svg>'
+_I_CHECK = '<svg viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>'
+
+
+def _hero():
+    return (
+        f'<div class="ns-hero" style="background-image:linear-gradient(180deg,rgba(20,48,58,.5) 0%,rgba(20,48,58,.9) 100%),url({theme.data_uri("hero-campus.jpg")});">'
+        f'<img class="ns-hero-logo" src="{theme.data_uri("logo-white.svg")}" alt="Nua Scholar">'
+        "<div><h2>Learn it. Practise it. Master it.</h2>"
+        "<p>Your AI lecturer, hands-on virtual labs and practice exams, all built around your own textbooks.</p>"
+        f"<ul><li>{_I_BOOK}<span>Lectures that follow your curriculum</span></li>"
+        f"<li>{_I_FLASK}<span>Virtual labs for science practicals</span></li>"
+        f"<li>{_I_CHECK}<span>Practice exams with instant feedback</span></li></ul></div></div>"
+    )
+
+
 def require_login():
     """Show the login/sign-up screen and stop the page until the user is signed in."""
     user = current_user()
     if user:
         return user
     sb = _client()
-    _, mid, _ = st.columns([1, 2, 1])
-    with mid:
-        st.markdown("## 🎓 Nua Scholar")
-        st.caption("Your AI lecturer. Log in or create an account to start learning.")
-        if sb is None:
-            st.error(
-                "Accounts are not set up yet. Add SUPABASE_URL and SUPABASE_ANON_KEY "
-                "in the app's Secrets."
-            )
-        else:
-            login_tab, signup_tab = st.tabs(["Log in", "Sign up"])
-            with login_tab:
-                _login_form(sb)
-            with signup_tab:
-                _signup_form(sb)
+    st.markdown(HERO_CSS, unsafe_allow_html=True)
+    left, right = st.columns([1.15, 1], gap="large", vertical_alignment="center")
+    with left:
+        st.markdown(_hero(), unsafe_allow_html=True)
+    with right:
+        with st.container(border=True):
+            st.markdown('<div class="ns-eyebrow">Welcome</div>', unsafe_allow_html=True)
+            st.markdown("### Sign in to your classroom")
+            if sb is None:
+                st.error(
+                    "Accounts are not set up yet. Add SUPABASE_URL and SUPABASE_ANON_KEY "
+                    "in the app's Secrets."
+                )
+            else:
+                login_tab, signup_tab = st.tabs(["Log in", "Sign up"])
+                with login_tab:
+                    _login_form(sb)
+                with signup_tab:
+                    _signup_form(sb)
     st.stop()
 
 
 def sidebar_account(user):
     with st.sidebar:
-        st.markdown(f"**👤 {user['name']}**")
-        st.caption(LEVELS.get(user["level"], user["level"]))
-        if st.button("Log out", key="logout_btn"):
+        try:
+            st.page_link("app.py", label="AI Lecturer", icon=":material/school:")
+            if can_use_lab(user):
+                st.page_link("pages/1_Virtual_Lab.py", label="Virtual Lab", icon=":material/science:")
+        except Exception:
+            pass
+        st.divider()
+        pic, who = st.columns([1, 3], vertical_alignment="center")
+        pic.image(theme.asset("avatar-student.png"), width=46)
+        who.markdown(f"**{user['name']}**")
+        who.caption(LEVELS.get(user["level"], user["level"]))
+        if st.button("Log out", key="logout_btn", icon=":material/logout:"):
             sb = st.session_state.get("sb")
             try:
                 if sb:

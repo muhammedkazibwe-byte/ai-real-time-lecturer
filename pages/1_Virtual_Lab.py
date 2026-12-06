@@ -5,8 +5,9 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 import auth
+import theme
 
-st.set_page_config(page_title="Nua Scholar Virtual Lab", layout="wide")
+theme.setup_page("Virtual Lab | Nua Scholar")
 
 # The labs folder sits next to app.py (one level above this pages/ folder)
 LABS_DIR = Path(__file__).resolve().parent.parent / "labs"
@@ -15,68 +16,74 @@ SEC = {"secondary", "university"}
 UNI = {"university"}
 
 LABS = {
-    "🌿 Biology: Food Tests & Osmosis": {
+    "Biology: Food Tests & Osmosis": {
         "file": "biology.html", "height": 1900, "levels": SEC,
         "aim": "Identify nutrients with food tests and find the isotonic point of potato tissue.",
         "skills": "Benedict's, iodine and biuret tests, water bath safety, osmosis, graph reading.",
     },
-    "🧪 Chemistry: Titration": {
+    "Chemistry: Titration": {
         "file": "titration.html", "height": 1750, "levels": SEC,
         "aim": "Find the unknown concentration of an acid by titrating it against standard NaOH.",
         "skills": "Burette reading, rough and accurate titres, concordant results, mole calculations.",
     },
-    "⚡ Physics: Electric Circuits": {
+    "Physics: Electric Circuits": {
         "file": "circuits.html", "height": 1500, "levels": SEC,
         "aim": "Measure current and voltage, discover Ohm's law, and compare series and parallel circuits.",
         "skills": "Ammeter and voltmeter use, V-I graphs, gradient as resistance, total resistance.",
     },
-    "🧬 Biochemistry: Protein Assay & Enzyme Kinetics": {
+    "Biochemistry: Protein Assay & Enzyme Kinetics": {
         "file": "biochemistry.html", "height": 2000, "levels": UNI,
         "aim": "Build a standard curve, measure an unknown protein, and find Km and Vmax.",
         "skills": "Micropipetting, spectrophotometry, Beer-Lambert law, Michaelis-Menten plots.",
     },
-    "🫀 Physiology: Muscle, Blood Pressure & Spirometry": {
+    "Physiology: Muscle, Blood Pressure & Spirometry": {
         "file": "physiology.html", "height": 2000, "levels": UNI,
         "aim": "Record muscle twitches and tetanus, measure blood pressure, and read lung volumes.",
         "skills": "Stimulators and kymographs, sphygmomanometry, spirometry, interpreting traces.",
     },
-    "🦠 Microbiology: Streaking, Gram Stain & Sensitivity": {
+    "Microbiology: Streaking, Gram Stain & Sensitivity": {
         "file": "microbiology.html", "height": 2000, "levels": UNI,
         "aim": "Use aseptic technique, Gram stain and identify bacteria, and test antibiotic sensitivity.",
         "skills": "Flame sterilisation, streak plates, microscopy, Kirby-Bauer zone measurement.",
     },
 }
 
+HEAD = '<div class="ns-eyebrow">Practical sciences</div>'
+SUB = (
+    '<p class="ns-sub">Practise science practicals on screen before you try them for real. '
+    "Mistakes here cost nothing.</p>"
+)
+
 user = auth.current_user()
 if not user:
-    st.title("🧪 Virtual Lab")
-    st.warning("Please log in first.")
+    st.markdown(HEAD, unsafe_allow_html=True)
+    st.title("Virtual Lab")
+    st.warning("Please log in first.", icon=":material/login:")
     try:
-        st.page_link("app.py", label="Go to the login page", icon="🔐")
+        st.page_link("app.py", label="Go to the login page", icon=":material/login:")
     except Exception:
         st.write("Open the main page (first link in the left menu) to log in.")
     st.stop()
 
 auth.sidebar_account(user)
 
+st.markdown(HEAD, unsafe_allow_html=True)
+st.title("Virtual Lab")
+
 if not auth.can_use_lab(user):
-    st.title("🧪 Virtual Lab")
     st.info(
-        "🔒 The Virtual Lab is for **secondary and university** students. "
+        "The Virtual Lab is for **secondary and university** students. "
         "Keep learning with your AI lecturer on the main page, and the lab will "
-        "unlock when you move up."
+        "unlock when you move up.",
+        icon=":material/lock:",
     )
     try:
-        st.page_link("app.py", label="Back to my lecturer", icon="🎓")
+        st.page_link("app.py", label="Back to my lecturer", icon=":material/school:")
     except Exception:
         pass
     st.stop()
 
-st.title("🧪 Virtual Lab")
-st.caption(
-    "Practise science practicals on screen before you try them for real. "
-    "Mistakes here cost nothing."
-)
+st.markdown(SUB, unsafe_allow_html=True)
 
 available = {
     name: lab for name, lab in LABS.items()
@@ -94,8 +101,8 @@ choice = st.selectbox("Choose an experiment", list(available.keys()))
 lab = available[choice]
 
 col1, col2 = st.columns(2)
-col1.info(f"**Aim:** {lab['aim']}")
-col2.info(f"**Skills practised:** {lab['skills']}")
+col1.info(f"**Aim:** {lab['aim']}", icon=":material/target:")
+col2.info(f"**Skills practised:** {lab['skills']}", icon=":material/build:")
 
 lab_path = LABS_DIR / lab["file"]
 if lab_path.exists():
@@ -111,9 +118,9 @@ else:
     )
 
 st.divider()
-with st.expander("💡 Ask the Professor about this experiment"):
+with st.expander(":material/lightbulb: Ask the Professor about this experiment"):
     st.write(
         "Go back to **app** (top of the left menu), then ask the Professor in the Lecture Chat, "
-        f"for example: *Explain the theory behind the {choice.split(' ', 1)[1]} experiment "
+        f"for example: *Explain the theory behind the {choice.split(':')[1].strip()} experiment "
         "and the common mistakes students make.*"
     )

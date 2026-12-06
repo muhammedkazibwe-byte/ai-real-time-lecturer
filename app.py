@@ -28,6 +28,7 @@ import re
 import streamlit.components.v1 as components
 import base64
 import auth
+import theme
 
 # PDF Generation Imports (Fixes SimpleDocTemplate NameError)
 from reportlab.lib.pagesizes import letter
@@ -50,66 +51,7 @@ CHROMA_DIR = "./chroma_db"
 INDEX_FILE = "./chroma_db/indexed_files.json"
 google_drive_link = "https://drive.google.com/drive/folders/1FQfoI42BOoOsUHWbhYk2BwygHig0ur-R?usp=sharing"
 
-st.set_page_config(
-    page_title="Nua Scholar", layout="wide", initial_sidebar_state="expanded"
-)
-
-# Elegant, highly legible premium light-mode styling to fix the dark UI issue
-st.markdown(
-    """
-    <style>
-    html, body, [class*="css"] { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif !important; }
-    .main .block-container { padding: 1.5rem 2rem 3rem 2rem; max-width: 1280px; background-color: #f8fafc; }
-    [data-testid="stSidebar"] {
-        background: linear-gradient(160deg, #f1f5f9 0%, #e2e8f0 100%) !important;
-        border-right: 1px solid #cbd5e1;
-    }
-    [data-testid="stSidebar"] * { color: #1e293b !important; }
-    [data-testid="stSidebar"] .stSelectbox label,
-    [data-testid="stSidebar"] .stTextInput label { color: #475569 !important; font-size: 0.75rem !important; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
-    [data-testid="stSidebar"] [data-baseweb="select"] > div,
-    [data-testid="stSidebar"] [data-baseweb="input"] > div { background: #ffffff !important; border: 1px solid #cbd5e1 !important; border-radius: 8px !important; color: #1e293b !important; }
-    [data-testid="stSidebar"] h1, [data-testid="stSidebar"] h2,
-    [data-testid="stSidebar"] h3 { color: #0f172a !important; font-size: 0.85rem !important; font-weight: 700 !important; text-transform: uppercase; letter-spacing: 0.08em; }
-    [data-testid="stSidebar"] hr { border-color: #cbd5e1 !important; margin: 0.75rem 0 !important; }
-    [data-testid="stSidebar"] .stButton > button {
-        width: 100%; background: #4f46e5 !important;
-        border: 1px solid #4338ca !important; border-radius: 8px !important;
-        color: #ffffff !important; font-size: 0.82rem !important;
-        font-weight: 600; transition: all 0.2s;
-    }
-    [data-testid="stSidebar"] .stButton > button:hover {
-        background: #4338ca !important; color: #fff !important;
-        transform: translateY(-1px); box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
-    }
-    h1 { font-size: 2.25rem !important; font-weight: 800 !important; color: #0f172a !important; letter-spacing: -0.02em; }
-    [data-testid="stChatMessage"] {
-        border-radius: 14px !important; padding: 1rem 1.25rem !important;
-        margin-bottom: 0.75rem !important; border: 1px solid #e2e8f0 !important;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.05) !important;
-        background: #ffffff !important;
-        color: #334155 !important;
-    }
-    [data-testid="stChatMessage"][data-testid*="user"] { background: #f0fdf4 !important; border-color: #bbf7d0 !important; color: #14532d !important; }
-    [data-testid="stChatInput"] textarea {
-        border-radius: 12px !important; border: 1.5px solid #cbd5e1 !important;
-        background: #ffffff !important; font-size: 0.95rem !important;
-        color: #0f172a !important;
-    }
-    [data-testid="stChatInput"] textarea:focus { border-color: #4f46e5 !important; }
-    [data-testid="stExpander"] { border-radius: 10px !important; border: 1px solid #e2e8f0 !important; overflow: hidden; background: #ffffff !important;}
-    div[data-testid="stExpander"] div[role="region"] { 
-        max-height: 300px !important; 
-        overflow-y: auto !important; 
-        padding-right: 10px !important; 
-    }
-    div[data-testid="stExpander"] div[role="region"]::-webkit-scrollbar { width: 5px !important; }
-    div[data-testid="stExpander"] div[role="region"]::-webkit-scrollbar-thumb { background: #cbd5e1 !important; border-radius: 3px !important; }
-    #MainMenu, footer { visibility: hidden; }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+theme.setup_page("Nua Scholar")
 
 
 # --- PDF GENERATION HELPERS ---
@@ -223,6 +165,11 @@ def generate_pdf_from_messages(messages, course_name):
 
 
 # --- GROQ LLM CLIENT (drop-in wrapper; keeps .invoke() interface used throughout app) ---
+def _md(text):
+    """AI answers sometimes contain <br> tags (mostly inside tables); show them as separators."""
+    return re.sub(r"<br\s*/?>", " · ", str(text), flags=re.I)
+
+
 def _clip(text, n):
     text = str(text)
     return text if len(text) <= n else text[:n] + " ...[shortened]"
@@ -424,12 +371,20 @@ st.session_state.vectorstore = _vs
 st.session_state.sources_list = _sources
 st.session_state.kb_loaded = bool(_vs)
 
-st.title("🎓 Nua Scholar")
+st.markdown(
+    '<div class="ns-eyebrow">Nua Scholar</div>', unsafe_allow_html=True
+)
+st.title("Your AI Lecturer")
+st.markdown(
+    '<p class="ns-sub">Ask questions, listen to explanations and sit practice exams, '
+    "all based on your own textbooks.</p>",
+    unsafe_allow_html=True,
+)
 
 # --- SIDEBAR ---
 with st.sidebar:
     auth.sidebar_account(user)
-    st.header("⚙️ Settings")
+    st.header(":material/tune: Settings")
     try:
         _secret_key = st.secrets.get("GROQ_API_KEY", "")
     except Exception:
@@ -456,7 +411,7 @@ with st.sidebar:
     topic = st.text_input("Focus Topic", value=default_topic)
 
     st.divider()
-    st.header("🎙️ Voice")
+    st.header(":material/mic: Voice")
     audio_input = mic_recorder(
         start_prompt="Speak to Professor", stop_prompt="Process Voice", key="mic"
     )
@@ -475,7 +430,7 @@ with st.sidebar:
     st.session_state.tts_voice = voice_options[chosen_voice_label]
 
     st.divider()
-    st.header("📚 Knowledge Base (Temporary Upload)")
+    st.header(":material/library_books: Knowledge Base")
 
     temp_uploaded = st.file_uploader(
         "Upload files for this session only",
@@ -484,7 +439,7 @@ with st.sidebar:
         key="temp_uploader",
     )
 
-    if temp_uploaded and st.button("🔄 Process Files Temporarily"):
+    if temp_uploaded and st.button("Process Files Temporarily", icon=":material/sync:"):
         with st.spinner("Adding files to this session only..."):
             temp_docs = []
             for file in temp_uploaded:
@@ -535,36 +490,36 @@ with st.sidebar:
                     [d.metadata["source"] for d in temp_docs]
                 )
                 st.session_state.kb_loaded = True
-                st.success("✅ Files added for this session only!")
+                st.success("Files added for this session only.", icon=":material/check_circle:")
                 st.rerun()
 
     if st.session_state.kb_loaded:
-        st.success(f"✅ {len(st.session_state.sources_list)} files in session")
+        st.success(f"{len(st.session_state.sources_list)} files in session", icon=":material/check_circle:")
     else:
         st.warning("No files in current session. Upload above to use temporarily.")
 
     st.divider()
-    st.header("📚 Digital Library")
-    st.link_button("☁️ Open Google Drive Library", google_drive_link)
+    st.header(":material/folder_open: Digital Library")
+    st.link_button("Open Google Drive Library", google_drive_link, icon=":material/cloud:")
 
 
 # --- DASHBOARD NAVIGATION TABS ---
 classroom_tabs = st.tabs(
     [
-        "💬 Lecture Chat",
-        "📝 Exam Room & Transcript",
+        ":material/forum: Lecture Chat",
+        ":material/quiz: Exam Room & Transcript",
     ]
 )
 
 # ==================== TAB 2: EXAM ROOM ====================
-@st.dialog("📝 Practice Exam Room", width="large")
+@st.dialog("Practice Exam Room", width="large")
 def exam_dialog():
     col1, col2 = st.columns([1, 2])
 
     with col1:
-        st.markdown("### ⚙️ Exam Settings")
+        st.markdown("### :material/tune: Exam Settings")
         q_num = st.slider("Number of questions", 3, 20, 10, key="exam_dlg_questions")
-        if st.button("🚀 Generate Exam", use_container_width=True):
+        if st.button("Generate Exam", icon=":material/auto_awesome:", width="stretch"):
             if not api_key:
                 st.error("Groq API Key required.")
                 return
@@ -587,13 +542,13 @@ def exam_dialog():
 
         if st.session_state.current_test:
             st.divider()
-            st.markdown("### ✏️ Your Answers")
+            st.markdown("### :material/edit: Your Answers")
             student_ans = st.text_area(
                 "Enter answers (e.g. 1.A, 2.C ...):",
                 height=260,
                 key="exam_dlg_ans",
             )
-            if st.button("📝 Submit for Grading", use_container_width=True):
+            if st.button("Submit for Grading", icon=":material/task_alt:", width="stretch"):
                 if not api_key:
                     st.error("Groq API Key required.")
                     return
@@ -622,31 +577,31 @@ Provide:
                 except Exception as e:
                     st.error(f"Error grading exam: {e}")
 
-            if st.button("🗑️ Clear & Start New Exam", use_container_width=True):
+            if st.button("Clear & Start New Exam", icon=":material/delete:", width="stretch"):
                 st.session_state.current_test = None
                 st.session_state.test_feedback = None
                 st.rerun()
 
     with col2:
         if st.session_state.test_feedback:
-            st.markdown("### 🎓 Assessment Results")
+            st.markdown("### :material/grading: Assessment Results")
             st.markdown(st.session_state.test_feedback)
         elif st.session_state.current_test:
-            st.markdown("### 📋 Exam Questions")
+            st.markdown("### :material/format_list_numbered: Exam Questions")
             st.markdown(st.session_state.current_test)
         else:
             st.info("Click **Generate Exam** on the left to begin your practice session.")
 
 
 with classroom_tabs[1]:
-    st.subheader("📝 Exam Room & Transcripts")
+    st.subheader(":material/quiz: Exam Room & Transcripts")
     st.write("Launch a full-screen exam session or review your past results below.")
 
-    if st.button("🚀 Open Exam Room", use_container_width=True, type="primary"):
+    if st.button("Open Exam Room", icon=":material/edit_note:", width="stretch", type="primary"):
         exam_dialog()
 
     st.divider()
-    st.markdown("### 📜 Session Transcripts")
+    st.markdown("### :material/description: Session Transcripts")
 
     if st.session_state.test_history:
         report_text = f"ACADEMIC TRANSCRIPT: {course or 'General'}\n" + "=" * 40 + "\n"
@@ -656,12 +611,12 @@ with classroom_tabs[1]:
             )
         pdf_bytes = generate_pdf(report_text, "transcript.pdf")
         st.download_button(
-            "📥 Download Academic Transcript (PDF)",
+            "Download Academic Transcript (PDF)",
             pdf_bytes,
             "academic_transcript.pdf",
             "application/pdf",
         )
-        if st.button("🗑️ Clear Transcript Database"):
+        if st.button("Clear Transcript Database", icon=":material/delete:"):
             st.session_state.test_history = []
             st.rerun()
     else:
@@ -670,11 +625,38 @@ with classroom_tabs[1]:
 
 # ==================== TAB 1: LECTURE HALL ====================
 with classroom_tabs[0]:
-    st.subheader("💬 Active Class Discussion")
+    st.subheader(":material/forum: Class Discussion")
+
+    if not st.session_state.messages:
+        first = (user.get("name") or "there").split()[0]
+        img_col, txt_col = st.columns([1, 2], vertical_alignment="center")
+        with img_col:
+            st.image(
+                theme.asset(
+                    "welcome-primary.jpg" if edu_level == "primary" else "welcome-focus.jpg"
+                ),
+                width="stretch",
+            )
+        with txt_col:
+            st.markdown(f"#### Welcome, {first}")
+            st.write(
+                f"Your lecturer is ready to teach **{topic}** in **{course}**. "
+                "Type a question below, tap the microphone in the sidebar to speak, "
+                "or start with one of these:"
+            )
+            starters = [
+                (f"Explain {topic} step by step", ":material/school:"),
+                (f"Give me a short summary of {topic}", ":material/summarize:"),
+                (f"Ask me 3 quick questions on {topic}", ":material/help:"),
+            ]
+            for label, icon in starters:
+                if st.button(label, icon=icon, key=f"starter_{label}"):
+                    st.session_state["_starter"] = label
+                    st.rerun()
 
     for msg in st.session_state.messages:
-        with st.chat_message(msg["role"]):
-            st.markdown(msg["content"])
+        with st.chat_message(msg["role"], avatar=theme.avatar(msg["role"])):
+            st.markdown(_md(msg["content"]))
             if msg["role"] == "assistant" and "image_url" in msg:
                 st.image(msg["image_url"], caption=msg.get("image_caption", ""))
 
@@ -685,13 +667,13 @@ with classroom_tabs[0]:
             pdf_bytes = None
         if pdf_bytes:
             st.download_button(
-                "📥 Download Full Lecture Discussion (PDF)",
+                "Download Full Lecture Discussion (PDF)",
                 pdf_bytes,
                 "NuaScholar_Lecture_Discussion.pdf",
                 "application/pdf",
             )
 
-    prompt = st.chat_input("Ask your professor...")
+    prompt = st.chat_input("Ask your professor...") or st.session_state.pop("_starter", None)
     if audio_input and audio_input.get("id") != st.session_state.get(
         "last_processed_audio_id"
     ):
@@ -711,10 +693,10 @@ with classroom_tabs[0]:
             st.stop()
 
         st.session_state.messages.append({"role": "user", "content": prompt})
-        with st.chat_message("user"):
+        with st.chat_message("user", avatar=theme.avatar("user")):
             st.markdown(prompt)
 
-        with st.chat_message("assistant"):
+        with st.chat_message("assistant", avatar=theme.avatar("assistant")):
             llm = ChatGoogleGenerativeAI(model=selected_model, google_api_key=api_key)
             full_response = ""
             generated_image_url = None
@@ -728,7 +710,7 @@ with classroom_tabs[0]:
                     st.session_state.lecture_outline = llm.invoke(
                         f"Give a clear structured outline for teaching {topic} in {course} at {level} level."
                     ).content
-                    full_response += f"### 📋 Topic Outline\n{st.session_state.lecture_outline}\n\n---\n\n"
+                    full_response += f"### Topic Outline\n{st.session_state.lecture_outline}\n\n---\n\n"
 
                 context = ""
                 references = []
@@ -743,7 +725,7 @@ with classroom_tabs[0]:
                         ]
                     )
                     references = [
-                        f"📘 {d.metadata.get('source')}: {d.page_content[:150]}..."
+                        f"**{d.metadata.get('source')}**: {d.page_content[:150]}..."
                         for d in docs
                     ]
 
@@ -792,9 +774,9 @@ Textbook Context:
                         ).strip()
                         full_response += clean_answer
                         st.session_state.last_response = clean_answer
-                        st.markdown(clean_answer)
+                        st.markdown(_md(clean_answer))
 
-                        with st.spinner(f"🔍 Searching library for: {search_query}..."):
+                        with st.spinner(f"Searching library for: {search_query}..."):
                             wiki_url = "https://en.wikipedia.org/w/api.php"
                             headers = {
                                 "User-Agent": "NuaScholar/1.0 (educational-tool)"
@@ -842,8 +824,8 @@ Textbook Context:
                             if generated_image_url:
                                 st.image(
                                     generated_image_url,
-                                    caption=f"📖 {search_query.title()} — via Wikipedia",
-                                    use_container_width=True,
+                                    caption=f"{search_query.title()} (via Wikipedia)",
+                                    width="stretch",
                                 )
                             else:
                                 st.info(
@@ -851,17 +833,17 @@ Textbook Context:
                                 )
 
                     except Exception as e:
-                        st.markdown(raw_answer)
+                        st.markdown(_md(raw_answer))
                         st.session_state.last_response = raw_answer
                         full_response += raw_answer
                         st.error(f"Image fetching error: {e}")
                 else:
                     full_response += raw_answer
                     st.session_state.last_response = raw_answer
-                    st.markdown(raw_answer)
+                    st.markdown(_md(raw_answer))
 
                 if references:
-                    with st.expander("📚 References"):
+                    with st.expander(":material/menu_book: References"):
                         for ref in references:
                             st.write(ref)
 
@@ -877,15 +859,15 @@ Textbook Context:
             except Exception as e:
                 if "429" in str(e) or "Rate limit" in str(e):
                     st.error(
-                        "⚠️ Groq API Rate Limit Reached! Please wait a moment and try asking your question again."
+                        "The AI service is busy right now. Please wait a moment and ask your question again."
                     )
                 else:
                     st.error(f"An unexpected error occurred: {e}")
                 st.stop()
 
     if st.session_state.get("last_response"):
-        if st.button("🔊 Hear Professor's Response", use_container_width=True):
-            with st.spinner("🔊 Generating voice..."):
+        if st.button("Hear Professor's Response", icon=":material/volume_up:", width="stretch"):
+            with st.spinner("Generating voice..."):
                 try:
                     text_to_read = st.session_state.last_response
                     if len(text_to_read) > 1000:

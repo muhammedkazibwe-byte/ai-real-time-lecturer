@@ -47,13 +47,14 @@
   .score{font-size:28px;font-weight:800;color:var(--lagoon)}
   canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
   .tag{font-size:12px;background:#f1ebdd;border-radius:20px;padding:2px 8px;color:var(--muted)}
+  .hico{display:inline-block !important;width:26px;height:26px;vertical-align:-5px;margin-right:8px;stroke:#1F7A74;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div>
-      <h1>🧪 Titration Lab: Acid vs Sodium Hydroxide</h1>
+      <h1><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2v7.5a2 2 0 0 1-.2.9L4.7 20.5a1 1 0 0 0 .9 1.5h12.8a1 1 0 0 0 .9-1.5l-5.1-10.1a2 2 0 0 1-.2-.9V2"/><path d="M8.5 2h7M7 16h10"/></svg> Titration Lab: Acid vs Sodium Hydroxide</h1>
       <div class="hint">Find the unknown concentration of an acid. Burette: NaOH 0.100 mol/L. Flask: 25.0 mL of acid.</div>
     </div>
     <div class="row">
@@ -361,7 +362,7 @@
     const okRel = (a,b,tol) => isFinite(a) && Math.abs(a-b) <= Math.abs(b)*tol;
     const expMean = cc.mean, expNb = Cb*expMean/1000, expNa = expNb/S.n, expCa = expNa/(Va/1000);
     let calc = 0;
-    const chk = (ok,label,good,bad)=>{ lines.push(`<div>${ok?'<span class="ok">✔</span>':'<span class="bad">✘</span>'} <b>${label}</b>: ${ok?good:bad}</div>`); if(ok) calc++; };
+    const chk = (ok,label,good,bad)=>{ lines.push(`<div>${ok?'<span class="ok">✓</span>':'<span class="bad">✗</span>'} <b>${label}</b>: ${ok?good:bad}</div>`); if(ok) calc++; };
     chk(isFinite(m)&&Math.abs(m-expMean)<=0.03,"Mean titre",`${expMean.toFixed(2)} mL`,"Average only the concordant accurate titres. Leave out the rough one.");
     chk(okRel(nb,expNb,0.02),"Moles of NaOH","moles = 0.100 × titre ÷ 1000","Use n = C × V ÷ 1000 with V in mL and C = 0.100 mol/L.");
     chk(okRel(na,expNa,0.02),"Moles of acid", S.n===1?"1 mol NaOH reacts with 1 mol HCl":"1 mol H₂SO₄ reacts with 2 mol NaOH, so halve the moles of NaOH", S.n===1?"The mole ratio is 1 : 1.":"H₂SO₄ is dibasic: the ratio acid : NaOH is 1 : 2.");

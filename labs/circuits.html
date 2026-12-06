@@ -33,11 +33,12 @@
   input[type=range]{width:100%;accent-color:var(--lagoon)}
   .hide{display:none}
   .score{font-size:26px;font-weight:800;color:var(--lagoon)}
+  .hico{display:inline-block !important;width:26px;height:26px;vertical-align:-5px;margin-right:8px;stroke:#1F7A74;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>⚡ Electric Circuits Lab</h1>
+  <h1><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Electric Circuits Lab</h1>
   <div class="hint" style="margin-bottom:10px">Build circuits, read the ammeter and voltmeter, and discover Ohm's law yourself.</div>
   <div class="tabs">
     <button class="tab on" id="tabOhm">1. Ohm's Law</button>
@@ -220,7 +221,7 @@
     if(rows.length<5){ $("fb1").innerHTML='<div class="msg">Record at least 5 readings first.</div>'; return; }
     const err=Math.abs(v-Rx)/Rx;
     let sc = err<=0.05?100: err<=0.10?70: err<=0.2?40:10;
-    $("fb1").innerHTML = isFinite(v)? `<div class="msg">${err<=0.05?'<span class="ok">✔ Correct!</span>':'<span class="bad">✘ Not quite.</span>'} Your value: ${v} Ω. The resistor is <b>${Rx} Ω</b> (${(err*100).toFixed(1)}% off).
+    $("fb1").innerHTML = isFinite(v)? `<div class="msg">${err<=0.05?'<span class="ok">✓ Correct!</span>':'<span class="bad">✗ Not quite.</span>'} Your value: ${v} Ω. The resistor is <b>${Rx} Ω</b> (${(err*100).toFixed(1)}% off).
       ${err<=0.05?"":"<br>Hint: read two points far apart on the line and use gradient = ΔV ÷ ΔI, with I converted to amps (mA ÷ 1000)."}
       <div style="margin-top:6px">Score: <span class="score">${sc}/100</span></div></div>` : '<div class="msg">Enter a number first.</div>';
   };
@@ -228,7 +229,7 @@
     if(rows.length<5){ $("fb1").innerHTML='<div class="msg">Record at least 5 readings first.</div>'; return; }
     const a=$("qOhm").value, b=$("qWhy").value; if(!a||!b){ $("fb1").innerHTML='<div class="msg">Answer both questions.</div>'; return; }
     const good = a==="no" && b==="b";
-    $("fb1").innerHTML=`<div class="msg">${good?'<span class="ok">✔ Correct!</span> The graph is curved. As current rises, the filament gets hotter, its resistance increases, so V ÷ I is not constant. The lamp is <b>non-ohmic</b>.':'<span class="bad">✘ Look at your V ÷ I column.</span> It changes with voltage, so the lamp does not obey Ohm\'s law. The filament heats up and its resistance increases.'}</div>`;
+    $("fb1").innerHTML=`<div class="msg">${good?'<span class="ok">✓ Correct!</span> The graph is curved. As current rises, the filament gets hotter, its resistance increases, so V ÷ I is not constant. The lamp is <b>non-ohmic</b>.':'<span class="bad">✗ Look at your V ÷ I column.</span> It changes with voltage, so the lamp does not obey Ohm\'s law. The filament heats up and its resistance increases.'}</div>`;
   };
 
   // ---------- MODE 2 ----------
@@ -265,7 +266,7 @@
     if(!isFinite(p)){ $("fb2").innerHTML='<div class="msg">Type your prediction first.</div>'; return; }
     const meas=Vb/(s.I/1000), ok=Math.abs(p-s.R)<=s.R*0.03;
     $("t2").querySelector("tbody").insertAdjacentHTML("beforeend",`<tr><td>${$("r1").value} Ω</td><td>${$("r2").value} Ω</td><td>${s.ser?"Series":"Parallel"}</td><td>${meas.toFixed(1)} Ω</td></tr>`);
-    $("fb2").innerHTML=`<div class="msg">${ok?'<span class="ok">✔ Great prediction!</span>':'<span class="bad">✘ Not quite.</span>'} Measured R<sub>total</sub> = <b>${meas.toFixed(1)} Ω</b>.<br>
+    $("fb2").innerHTML=`<div class="msg">${ok?'<span class="ok">✓ Great prediction!</span>':'<span class="bad">✗ Not quite.</span>'} Measured R<sub>total</sub> = <b>${meas.toFixed(1)} Ω</b>.<br>
       ${s.ser ? "Series rule: R<sub>total</sub> = R₁ + R₂. The same current flows through both and the voltages add up to 6 V." : "Parallel rule: 1/R<sub>total</sub> = 1/R₁ + 1/R₂. Each resistor has the full 6 V across it, and the currents add. The total is smaller than the smallest resistor."}</div>`;
   };
 

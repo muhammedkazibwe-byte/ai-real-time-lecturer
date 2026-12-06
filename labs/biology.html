@@ -67,11 +67,12 @@
 
   select,input{max-width:100%} label{max-width:100%} select{text-overflow:ellipsis}
   @media(max-width:600px){label select{width:100%}}
+  .hico{display:inline-block !important;width:26px;height:26px;vertical-align:-5px;margin-right:8px;stroke:#1F7A74;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>🌿 Biology Lab</h1>
+  <h1><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.1-6C9.5 14.5 12 13 13 12"/></svg> Biology Lab</h1>
   <div class="hint">Two classic practicals: food tests and osmosis in potato cylinders. Work like you would at the bench: safety first, correct order, careful technique.</div>
   <div class="tabs">
     <button class="tab on" data-tab="food">1. Food Tests</button>
@@ -97,7 +98,7 @@
         <div class="chips" id="f_samples"></div>
         <div class="chips" id="f_reag"></div>
         <div class="tubecards" id="f_tubes"></div>
-        <div class="row"><button class="ghost small" id="f_rinse">🧼 Empty and rinse all tubes</button></div>
+        <div class="row"><button class="ghost small" id="f_rinse">Empty and rinse all tubes</button></div>
       </div>
       <div>
         <div class="card">
@@ -194,7 +195,7 @@
     const el=$(id);
     el.innerHTML=qs.map((q,i)=>`<div class="q"><b>${i+1}. ${q.q}</b><div class="opts">${q.o.map((o,j)=>`<button class="ghost small opt" data-q="${i}" data-o="${j}">${o}</button>`).join("")}</div><div class="qfb" id="${id}_fb${i}"></div></div>`).join("");
     el.onclick=e=>{const b=e.target.closest(".opt");if(!b)return;const i=+b.dataset.q,j=+b.dataset.o,q=qs[i];
-      $(id+"_fb"+i).innerHTML=(j===q.a?'<span class="ok">✔ Correct.</span> ':'<span class="bad">✘ Not quite.</span> ')+q.e;};
+      $(id+"_fb"+i).innerHTML=(j===q.a?'<span class="ok">✓ Correct.</span> ':'<span class="bad">✗ Not quite.</span> ')+q.e;};
   }
 
   // tabs
@@ -238,7 +239,7 @@
   }
   const newTube=s=>({s,ben:0,iod:0,biu:0,eth:0,wat:0,hcl:0,pinch:0,key:null,acid:false,neut:false,hydro:false,heated:false,cont:false,shaken:false,inBath:false,fizz:0});
   const fsay=(h,c)=>{$("f_msg").innerHTML=c?`<span class="${c}">${h}</span>`:h};
-  function mistake(k,extra){ if(!F.mist[k]){F.mist[k]=1;} fsay(`⚠ ${MISTAKES[k]}${extra?" "+extra:""}`,"bad"); }
+  function mistake(k,extra){ if(!F.mist[k]){F.mist[k]=1;} fsay(`Note: ${MISTAKES[k]}${extra?" "+extra:""}`,"bad"); }
 
   function benLevel(t){
     const kind=F.s[t.s];
@@ -371,7 +372,7 @@
     if(guard()) return;
     const i=F.tubes.findIndex(t=>!t); if(i<0){fsay("All four tubes are full. Empty and rinse the tubes first.","bad");return;}
     F.tubes[i]=newTube(L);
-    if(!F.lab){ F.mist.label=1; fsay(`Poured 2 mL of sample ${L} into tube ${i+1}. <span class="bad">⚠ ${MISTAKES.label}</span>`); }
+    if(!F.lab){ F.mist.label=1; fsay(`Poured 2 mL of sample ${L} into tube ${i+1}. <span class="bad">Note: ${MISTAKES.label}</span>`); }
     else fsay(`Poured 2 mL of sample ${L} into tube ${i+1}. Now choose a reagent.`);
     renderFood(); ui();
   }
@@ -472,10 +473,10 @@
       if(g===k){
         if(k==="sucrose"){
           const hyd=F.obs["hyd_"+L], ben=F.obs["ben_"+L];
-          if(hyd&&hyd!==BEN[0]&&ben===BEN[0]){idPts+=12;lines.push(`<div><span class="ok">✔</span> Sample ${L}: sucrose. Well done: no change with Benedict's, but a positive result after acid hydrolysis.</div>`);}
+          if(hyd&&hyd!==BEN[0]&&ben===BEN[0]){idPts+=12;lines.push(`<div><span class="ok">✓</span> Sample ${L}: sucrose. Well done: no change with Benedict's, but a positive result after acid hydrolysis.</div>`);}
           else {idPts+=6;lines.push(`<div><span class="ok">½</span> Sample ${L}: sucrose is correct, but there is no evidence in your table. Benedict's alone stays blue; you must show a positive result after HCl hydrolysis.</div>`);}
-        } else {idPts+=12;lines.push(`<div><span class="ok">✔</span> Sample ${L}: ${KINDS[k]}.</div>`);}
-      } else lines.push(`<div><span class="bad">✘</span> Sample ${L}: you chose ${g?KINDS[g]:"nothing"}. It was <b>${KINDS[k]}</b>.</div>`);
+        } else {idPts+=12;lines.push(`<div><span class="ok">✓</span> Sample ${L}: ${KINDS[k]}.</div>`);}
+      } else lines.push(`<div><span class="bad">✗</span> Sample ${L}: you chose ${g?KINDS[g]:"nothing"}. It was <b>${KINDS[k]}</b>.</div>`);
     });
     let good=0; ROWS.slice(0,4).forEach(r=>["A","B","C","D"].forEach(L=>{ if(F.obs[r.k+"_"+L]===trueObs(F.s[L],r.k)) good++; }));
     const obsPts=Math.round(good/16*20);
@@ -562,7 +563,7 @@
     O.pct=CONC.map(c=>26*(O.c0-c)+gauss()*0.5);
   }
   const osay=(h,c)=>{$("o_msg").innerHTML=c?`<span class="${c}">${h}</span>`:h};
-  const omist=(k)=>{O.mist[k]=1;osay("⚠ "+OM[k],"bad");};
+  const omist=(k)=>{O.mist[k]=1;osay("Note: "+OM[k],"bad");};
   const mass0=(L)=>0.848*L;
   function renderOsmo(){
     let s=`<rect x="0" y="372" width="760" height="38" fill="#e9e2d0"/><rect x="0" y="370" width="760" height="3" fill="#cfc7b2"/>`;
@@ -663,7 +664,7 @@
     if(O.m0[i]!==null){osay(`Cylinder ${i+1} is already weighed: ${O.m0[i].toFixed(2)} g.`);O.onBal=i;O.bal=O.m0[i];renderOsmo();return;}
     if(!O.trimmed&&!O.mist.len){O.mist.len=1;}
     const m=mass0(O.len[i])*(1+gauss()*.008);O.m0[i]=Math.round(m*100)/100;O.bal=O.m0[i];O.onBal=i;
-    osay(`Cylinder ${i+1} weighs ${O.m0[i].toFixed(2)} g. Recorded in the table.`+(!O.trimmed?` <span class="bad">⚠ ${OM.len}</span>`:""));
+    osay(`Cylinder ${i+1} weighs ${O.m0[i].toFixed(2)} g. Recorded in the table.`+(!O.trimmed?` <span class="bad">Note: ${OM.len}</span>`:""));
     renderOsmo();buildOT();oUI();$("o_bal").textContent=O.bal.toFixed(2)+" g";
   }
   function weigh1(i){
@@ -672,7 +673,7 @@
     let true_m=O.m0[i]*(1+O.pct[i]/100)+gauss()*.01;
     if(!O.blot){true_m+=0.10+Math.random()*.15;O.mist.blot=1;}
     O.m1[i]=Math.round(true_m*100)/100;O.bal=O.m1[i];O.onBal=i;
-    osay(`Cylinder ${i+1} now weighs ${O.m1[i].toFixed(2)} g.`+(!O.blot?` <span class="bad">⚠ ${OM.blot}</span>`:""));
+    osay(`Cylinder ${i+1} now weighs ${O.m1[i].toFixed(2)} g.`+(!O.blot?` <span class="bad">Note: ${OM.blot}</span>`:""));
     renderOsmo();buildOT();oUI();$("o_bal").textContent=O.bal.toFixed(2)+" g";
   }
   $("o_len").innerHTML=[3.0,2.8,2.6,2.4,2.2,2.0].map(v=>`<option value="${v}">${v.toFixed(1)} cm</option>`).join("");
@@ -702,8 +703,8 @@
     const whyPts=why==="a"?10:0;
     const score=dataPts+tech+iso+whyPts; O.checked=true;$("o_reveal").disabled=false;
     $("o_fb").innerHTML=`<div class="msg">
-      <div>${iso===30?'<span class="ok">✔</span>':iso===15?'<span class="ok">½</span>':'<span class="bad">✘</span>'} <b>Isotonic concentration:</b> you gave ${isFinite(ans)?ans.toFixed(2):"nothing"} mol/L. The true value for this potato was <b>${O.c0.toFixed(2)} mol/L</b>${f?` (your line crosses zero at ${f.x0.toFixed(2)} mol/L)`:""}.</div>
-      <div>${whyPts?'<span class="ok">✔</span>':'<span class="bad">✘</span>'} <b>Explanation:</b> ${whyPts?"Correct: water moves out by osmosis, so the cylinder loses mass.":"Water leaves the cells by osmosis, because the solution has a lower water potential than the cells."}</div>
+      <div>${iso===30?'<span class="ok">✓</span>':iso===15?'<span class="ok">½</span>':'<span class="bad">✗</span>'} <b>Isotonic concentration:</b> you gave ${isFinite(ans)?ans.toFixed(2):"nothing"} mol/L. The true value for this potato was <b>${O.c0.toFixed(2)} mol/L</b>${f?` (your line crosses zero at ${f.x0.toFixed(2)} mol/L)`:""}.</div>
+      <div>${whyPts?'<span class="ok">✓</span>':'<span class="bad">✗</span>'} <b>Explanation:</b> ${whyPts?"Correct: water moves out by osmosis, so the cylinder loses mass.":"Water leaves the cells by osmosis, because the solution has a lower water potential than the cells."}</div>
       <div style="margin-top:6px">Data recorded: <b>${dataPts}/30</b></div>
       <div style="margin-top:6px">Technique: <b>${tech}/30</b>${mk.length?`<ul>${mk.map(k=>`<li>${OM[k]}</li>`).join("")}</ul>`:" No mistakes. Well done!"}</div>
       <div style="margin-top:6px">Lab score: <span class="score">${score}/100</span><div class="hint">30 data + 30 technique + 30 isotonic point + 10 explanation</div></div></div><div id="o_work"></div>`;
