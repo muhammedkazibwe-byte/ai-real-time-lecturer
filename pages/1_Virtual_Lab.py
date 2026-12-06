@@ -36,6 +36,16 @@ LABS = {
         "aim": "Plan an investigation, time a pendulum and find g from a T-squared against L graph.",
         "skills": "Variables, timing 20 oscillations, results tables, graph gradient, reducing errors.",
     },
+    "Physics: Hooke's Law (spring constant)": {
+        "file": "hooke.html", "height": 1900, "levels": SEC,
+        "aim": "Load a spring, plot extension against force, and find the spring constant and elastic limit.",
+        "skills": "Reading a rule, force and extension, straight-line graphs, gradient, elastic limit.",
+    },
+    "Physics: Principle of Moments (unknown mass)": {
+        "file": "moments.html", "height": 1500, "levels": SEC,
+        "aim": "Balance a metre rule on a knife edge to find the mass of an unknown parcel.",
+        "skills": "Moments, balancing, distances from the pivot, averaging repeated results.",
+    },
     "Biochemistry: Protein Assay & Enzyme Kinetics": {
         "file": "biochemistry.html", "height": 2000, "levels": UNI,
         "aim": "Build a standard curve, measure an unknown protein, and find Km and Vmax.",
