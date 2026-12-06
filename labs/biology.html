@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biology Lab</title>
+<style>
+  :root{--ink:#14303A;--lagoon:#1F7A74;--gold:#E9A23B;--terra:#C0502F;--cream:#FAF6EE;--line:#d9d2c3;--card:#fff;--muted:#5b6f76}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:var(--ink);font-size:15px}
+  .wrap{max-width:1100px;margin:0 auto;padding:14px}
+  h1{font-size:20px;margin:0 0 4px}
+  h2{font-size:14px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--lagoon)}
+  .hint{color:var(--muted);font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+  .grid2{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px}
+  @media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+  button,select,input{font:inherit}
+  button{background:var(--lagoon);color:#fff;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:600;touch-action:manipulation}
+  button:hover:not(:disabled){filter:brightness(1.1)}
+  button:disabled{background:#b9c4c6;cursor:not-allowed}
+  button.alt{background:var(--ink)} button.gold{background:var(--gold);color:var(--ink)} button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  button.small{padding:5px 8px;font-size:13px}
+  select,input[type=number]{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;color:var(--ink);max-width:100%}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+  .tabs{display:flex;gap:6px;margin:10px 0 12px;flex-wrap:wrap}
+  .tab{background:#fff;color:var(--ink);border:1px solid var(--line)} .tab.on{background:var(--ink);color:#fff}
+  .panel.hide{display:none}
+  .steps{list-style:none;padding:0;margin:0}
+  .steps li{padding:8px 10px;border-radius:8px;border:1px solid var(--line);margin-bottom:6px;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .steps li.done{background:#e7f3f1;border-color:#b6dbd6}
+  .steps li.now{border-color:var(--gold);box-shadow:0 0 0 2px #e9a23b40}
+  .num{display:inline-block;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;text-align:center;line-height:22px;font-size:12px;margin-right:6px}
+  .done .num{background:var(--lagoon)}
+  .msg{margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff7e6;border:1px solid #f1d49a;font-size:14px;min-height:40px}
+  .ok{color:#14704a;font-weight:700}.bad{color:var(--terra);font-weight:700}
+  .readout{display:inline-block;background:var(--ink);color:#c7f7e5;font-family:ui-monospace,Menlo,monospace;padding:4px 10px;border-radius:6px;min-width:88px;text-align:center}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{border:1px solid var(--line);padding:5px 6px;text-align:center}
+  th{background:#f1ebdd}
+  td.l{text-align:left}
+  .tblwrap{overflow-x:auto}
+  .tag{font-size:12px;background:#f1ebdd;border-radius:20px;padding:2px 8px;color:var(--muted)}
+  svg{display:block;width:100%;height:auto}
+  svg text{font-family:inherit}
+  .hot{cursor:pointer}
+  .hot:hover .hl{stroke:var(--gold);stroke-width:2.5}
+  .sel .hl{stroke:var(--gold);stroke-width:3}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  .chip{background:#fff;color:var(--ink);border:1px solid var(--line);padding:6px 10px;font-size:13px}
+  .chip.on{background:var(--gold);border-color:var(--gold)}
+  .tubecards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}
+  .tcard{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:13px;background:#fcfbf7}
+  .tcard .row{margin:4px 0}
+  details summary{cursor:pointer;font-weight:600}
+  .score{font-size:28px;font-weight:800;color:var(--lagoon)}
+  canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff;display:block}
+  .q{margin-bottom:10px}
+  .opts{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+  .qfb{font-size:13px;min-height:18px}
+  @keyframes pulse{0%,100%{opacity:.75}50%{opacity:1}}
+  .flame{animation:pulse .5s infinite}
+  @keyframes bub{0%{transform:translateY(0);opacity:.9}100%{transform:translateY(-26px);opacity:0}}
+  .bub{animation:bub 1s infinite}
+  @keyframes dropfall{0%{transform:translateY(0);opacity:1}100%{transform:translateY(40px);opacity:0}}
+  .dropanim{animation:dropfall .6s ease-in}
+
+  select,input{max-width:100%} label{max-width:100%} select{text-overflow:ellipsis}
+  @media(max-width:600px){label select{width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🌿 Biology Lab</h1>
+  <div class="hint">Two classic practicals: food tests and osmosis in potato cylinders. Work like you would at the bench: safety first, correct order, careful technique.</div>
+  <div class="tabs">
+    <button class="tab on" data-tab="food">1. Food Tests</button>
+    <button class="tab" data-tab="osmo">2. Osmosis in Potato Cylinders</button>
+  </div>
+
+  <!-- =================== FOOD TESTS =================== -->
+  <div class="panel" id="p_food">
+    <details class="card" open>
+      <summary>Aim, apparatus, procedure and safety</summary>
+      <p><b>Aim:</b> To identify the food substances in four unknown samples (A to D) using Benedict's, iodine, biuret and ethanol emulsion tests.</p>
+      <p><b>Apparatus:</b> test tubes and rack, labels, dropper bottles of reagents, water bath (beaker, tripod, Bunsen burner, thermometer), spatula of sodium hydrogencarbonate, safety goggles.</p>
+      <p><b>Procedure:</b> (1) Wear goggles and label tubes. (2) Prepare a hot water bath (about 90 °C). (3) Pour 2 mL of each sample into a clean tube, using a fresh tube for each test. (4) Add the reagent: <i>Benedict's</i> (heat 2 min in the water bath), <i>iodine</i> (2 to 3 drops), <i>biuret</i> (1 to 2 mL), or <i>ethanol</i> (shake, then add water). (5) Record every colour change and identify the samples.</p>
+      <p><b>Advanced (sucrose):</b> sucrose is a non-reducing sugar. Add dilute HCl and heat in the water bath, then neutralise with sodium hydrogencarbonate until fizzing stops, then do the Benedict's test.</p>
+      <p class="hint"><b>Safety:</b> wear goggles; never heat a tube directly in the flame; ethanol is flammable, so keep it away from the Bunsen; dilute HCl is an irritant; hot water scalds; point tubes away from faces.</p>
+    </details>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>Apparatus bench</h2>
+        <svg id="fsvg" viewBox="0 0 760 440" aria-label="Food test bench with sample jars, reagents, test tube rack and water bath"></svg>
+        <div class="hint">Tap a sample jar to pour 2 mL into the next free tube. Tap a reagent bottle to select it, then tap a test tube to add it. You can also use the buttons below.</div>
+        <div class="chips" id="f_samples"></div>
+        <div class="chips" id="f_reag"></div>
+        <div class="tubecards" id="f_tubes"></div>
+        <div class="row"><button class="ghost small" id="f_rinse">🧼 Empty and rinse all tubes</button></div>
+      </div>
+      <div>
+        <div class="card">
+          <h2>Procedure</h2>
+          <ul class="steps" id="f_steps">
+            <li id="fs1"><span><span class="num">1</span>Put on safety goggles</span><button id="f_b1">Put on goggles</button></li>
+            <li id="fs2"><span><span class="num">2</span>Label your test tubes</span><button id="f_b2">Label tubes</button></li>
+            <li id="fs3"><span><span class="num">3</span>Prepare the water bath</span><span class="row" style="margin:0"><button id="f_b3a" class="alt">Fill beaker</button><button id="f_b3b" class="alt">Light Bunsen</button></span></li>
+            <li id="fs4"><span><span class="num">4</span>Do the tests on your samples</span><button id="f_b4" class="gold">Heat tubes (2 min)</button></li>
+            <li id="fs5"><span><span class="num">5</span>Record what you observe</span><button id="f_b5">Fill table from rack</button></li>
+          </ul>
+          <div class="row">Water bath: <span class="readout" id="f_temp">25 °C</span> <span class="readout" id="f_clock" style="display:none">0:00</span></div>
+          <div class="msg" id="f_msg">Welcome! Start by putting on your goggles.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Observation table</h2>
+      <div class="tblwrap"><table id="f_tbl"></table></div>
+      <p class="hint">Choose the colour you saw. The "Fill table from rack" button copies what is currently in your tubes. The last row is optional (advanced).</p>
+      <h2 style="margin-top:12px">Identify the samples</h2>
+      <div class="row" id="f_ids"></div>
+      <div class="row"><button id="f_check">Check my work</button><button class="ghost" id="f_reveal" disabled>Show worked solution</button><button class="ghost" id="f_restart">↺ New samples</button></div>
+      <div id="f_fb"></div>
+    </div>
+    <div class="card"><h2>Exam-style questions</h2><div id="f_quiz"></div></div>
+  </div>
+
+  <!-- =================== OSMOSIS =================== -->
+  <div class="panel hide" id="p_osmo">
+    <details class="card" open>
+      <summary>Aim, apparatus, procedure and safety</summary>
+      <p><b>Aim:</b> To find the concentration of sucrose solution that is isotonic to potato tissue (no net gain or loss of mass).</p>
+      <p><b>Apparatus:</b> potato, cork borer, scalpel or knife, ruler, white tile, top-pan balance (0.01 g), six beakers, sucrose solutions 0.0, 0.2, 0.4, 0.6, 0.8 and 1.0 mol/L, filter paper or paper towel, timer.</p>
+      <p><b>Procedure:</b> (1) Cut six cylinders with a cork borer and trim them to the same length. (2) Label six beakers and add 30 mL of each solution. (3) Weigh each cylinder, then put one in each beaker. (4) Leave for 30 minutes. (5) Remove, blot dry, and reweigh. (6) Calculate % change in mass and plot % change against concentration. (7) Read the concentration where the line crosses zero.</p>
+      <p class="hint"><b>Safety:</b> cut on a tile, with the blade moving away from your body; wipe spills so nobody slips; wash hands after the practical.</p>
+    </details>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>Apparatus bench</h2>
+        <svg id="osvg" viewBox="0 0 760 410" aria-label="Potato, cork borer, tile with cylinders, balance and six beakers"></svg>
+        <div class="hint">Tip: tap a cylinder on the tile to weigh it.</div>
+      </div>
+      <div>
+        <div class="card">
+          <h2>Procedure</h2>
+          <ul class="steps" id="o_steps">
+            <li id="os1"><span><span class="num">1</span>Cut cylinders with the cork borer</span><button id="o_b1">Cut cylinders</button></li>
+            <li id="os2"><span><span class="num">2</span>Trim to equal length</span><span class="row" style="margin:0"><select id="o_len"></select><button id="o_b2">Trim all</button></span></li>
+            <li id="os3"><span><span class="num">3</span>Label beakers and add 30 mL of solution</span><span class="row" style="margin:0"><button id="o_b3a" class="alt">Label</button><button id="o_b3b" class="alt">Pour solutions</button></span></li>
+            <li id="os4"><span><span class="num">4</span>Weigh each cylinder</span><button id="o_b4">Weigh next</button></li>
+            <li id="os5"><span><span class="num">5</span>Put one cylinder in each beaker</span><button id="o_b5">Place in beakers</button></li>
+            <li id="os6"><span><span class="num">6</span>Leave for 30 minutes</span><button id="o_b6" class="gold">Start timer</button></li>
+            <li id="os7"><span><span class="num">7</span>Remove and blot dry</span><span class="row" style="margin:0"><button id="o_b7a" class="alt">Remove</button><button id="o_b7b" class="alt">Blot dry</button></span></li>
+            <li id="os8"><span><span class="num">8</span>Weigh again</span><button id="o_b8">Weigh next</button></li>
+          </ul>
+          <div class="row">Balance: <span class="readout" id="o_bal">0.00 g</span> Timer: <span class="readout" id="o_clock">0:00</span></div>
+          <div class="msg" id="o_msg">Welcome! Cut the potato cylinders to begin.</div>
+          <div class="row"><button class="ghost small" id="o_restart">↺ Start over</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Results table</h2>
+      <div class="tblwrap"><table id="o_tbl"></table></div>
+      <h2 style="margin-top:12px">Graph: % change in mass against sucrose concentration</h2>
+      <canvas id="o_graph" width="720" height="340"></canvas>
+      <div class="hint" id="o_gnote">The graph appears as you record the final masses.</div>
+      <h2 style="margin-top:12px">Your conclusions</h2>
+      <div class="row"><label>Isotonic concentration (mol/L) read from your graph <input type="number" id="o_ans" step="0.01" style="width:100px"></label></div>
+      <div class="row"><label>In 1.0 mol/L sucrose the cylinder lost mass because
+        <select id="o_why"><option value="">Choose…</option>
+          <option value="a">water left the cells by osmosis (higher water potential inside the cells than in the solution)</option>
+          <option value="b">sucrose moved into the cells and made them heavier</option>
+          <option value="c">the cell walls dissolved in the sucrose</option></select></label></div>
+      <div class="row"><button id="o_check">Check my work</button><button class="ghost" id="o_reveal" disabled>Show worked solution</button></div>
+      <div id="o_fb"></div>
+    </div>
+    <div class="card"><h2>Exam-style questions</h2><div id="o_quiz"></div></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+  const rgb=c=>`rgb(${c[0]},${c[1]},${c[2]})`;
+  const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+
+  function quiz(id,qs){
+    const el=$(id);
+    el.innerHTML=qs.map((q,i)=>`<div class="q"><b>${i+1}. ${q.q}</b><div class="opts">${q.o.map((o,j)=>`<button class="ghost small opt" data-q="${i}" data-o="${j}">${o}</button>`).join("")}</div><div class="qfb" id="${id}_fb${i}"></div></div>`).join("");
+    el.onclick=e=>{const b=e.target.closest(".opt");if(!b)return;const i=+b.dataset.q,j=+b.dataset.o,q=qs[i];
+      $(id+"_fb"+i).innerHTML=(j===q.a?'<span class="ok">✔ Correct.</span> ':'<span class="bad">✘ Not quite.</span> ')+q.e;};
+  }
+
+  // tabs
+  document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
+    document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));
+    $("p_food").classList.toggle("hide",b.dataset.tab!=="food");
+    $("p_osmo").classList.toggle("hide",b.dataset.tab!=="osmo");
+  });
+
+  /* =====================================================================
+     FOOD TESTS
+  ===================================================================== */
+  const KINDS={glucose:"Glucose solution (reducing sugar)",starch:"Starch suspension",protein:"Egg-white (protein) solution",oil:"Vegetable oil (lipid)",sucrose:"Sucrose solution (non-reducing sugar)",water:"Distilled water (control)"};
+  const LV=[[45,120,214],[72,165,92],[210,192,50],[226,128,36],[168,56,36]];
+  const BEN=["Blue (no change)","Green","Yellow","Orange","Brick-red precipitate"];
+  const IOD=["Yellow-brown (no change)","Blue-black"];
+  const BIU=["Blue (no change)","Purple / violet"];
+  const EMU=["Clear (no emulsion)","Cloudy white emulsion"];
+  const ROWS=[{k:"ben",t:"Benedict's test (heated)",o:BEN},{k:"iod",t:"Iodine test",o:IOD},{k:"biu",t:"Biuret test",o:BIU},{k:"emu",t:"Ethanol emulsion test",o:EMU},{k:"hyd",t:"Advanced: Benedict's after HCl hydrolysis",o:BEN}];
+  const REAG=[{k:"ben",n:"Benedict's",c:[45,120,214]},{k:"iod",n:"Iodine",c:[205,140,35]},{k:"biu",n:"Biuret",c:[110,150,230]},{k:"eth",n:"Ethanol",c:[236,241,243]},{k:"wat",n:"Water",c:[222,238,246]},{k:"hcl",n:"dil. HCl",c:[236,240,228]},{k:"bic",n:"NaHCO₃",c:[250,250,250],p:1}];
+  const BASE={glucose:[226,240,245],sucrose:[226,240,245],water:[226,240,245],starch:[240,238,228],protein:[246,242,226],oil:[244,226,128]};
+  const OIL=[244,226,128];
+  const MISTAKES={
+    goggles:"You did not wear safety goggles. Always put them on before handling reagents or heat.",
+    label:"You poured samples before labelling the tubes. Unlabelled tubes lead to mix-ups.",
+    contam:"You put two different tests in the same tube. Use a fresh, clean tube for each test.",
+    excess:"You added too much reagent. Too much dilutes or masks the colour change (use about 2 mL Benedict's, 2 to 3 drops of iodine, 1 to 2 mL biuret).",
+    acid:"You added Benedict's reagent to an acidic mixture. Benedict's only works in alkaline conditions, so neutralise first.",
+    hydro:"You neutralised the acid without heating it first. Sucrose is only hydrolysed if heated with the acid.",
+    order:"Wrong order of steps (for example water before ethanol, or acid after the reagent).",
+    direct:"You heated a tube directly in the flame. Liquids spurt out. Use a water bath.",
+    bath:"You tried to heat without a water bath ready (empty beaker). Prepare the bath first.",
+    dry:"You lit the Bunsen under an empty beaker. It could crack. Add water first.",
+    flame:"You used ethanol while the Bunsen was lit. Ethanol is flammable, so turn the flame off."
+  };
+  let F;
+  function newFood(){
+    const kinds=shuffle(Object.keys(KINDS)).slice(0,4);
+    F={goggles:false,lab:false,s:{A:kinds[0],B:kinds[1],C:kinds[2],D:kinds[3]},g:1+Math.floor(Math.random()*4),
+       tubes:[null,null,null,null],sel:null,filled:false,lit:false,temp:25,heating:null,mist:{},obs:{},ids:{},checked:false,done:{}};
+  }
+  const newTube=s=>({s,ben:0,iod:0,biu:0,eth:0,wat:0,hcl:0,pinch:0,key:null,acid:false,neut:false,hydro:false,heated:false,cont:false,shaken:false,inBath:false,fizz:0});
+  const fsay=(h,c)=>{$("f_msg").innerHTML=c?`<span class="${c}">${h}</span>`:h};
+  function mistake(k,extra){ if(!F.mist[k]){F.mist[k]=1;} fsay(`⚠ ${MISTAKES[k]}${extra?" "+extra:""}`,"bad"); }
+
+  function benLevel(t){
+    const kind=F.s[t.s];
+    if(!t.ben||!t.heated) return null;
+    if(t.acid&&!t.neut) return 0;
+    let L=0;
+    if(kind==="glucose") L=F.g; else if(kind==="sucrose") L=(t.hydro&&t.neut)?3:0;
+    if(t.ben>3) L=Math.max(0,L-1);
+    return L;
+  }
+  function view(t){
+    const kind=F.s[t.s]; let reag=null,precip=null,cloudy=0,L=[];
+    const vol=2+t.ben+t.biu+t.eth*2+t.wat*2+t.hcl+t.pinch*.1+t.iod*.05;
+    const aq=(t.ben+t.biu+t.wat+t.hcl+t.iod+t.pinch+t.eth)>0;
+    if(t.cont) reag=[112,98,72];
+    else if(t.key==="benedict"){reag=LV[0]; if(t.heated){const l=benLevel(t); reag=LV[l]; if(l===4&&kind!=="oil") precip=[150,42,24]; if(l===0&&t.acid&&!t.neut) reag=[70,135,190];}}
+    else if(t.key==="iodine") reag=kind==="starch"?[24,20,68]:(t.iod>5?[140,88,20]:[216,160,52]);
+    else if(t.key==="biuret") reag=kind==="protein"?(t.biu>3?[120,100,205]:[140,74,170]):[98,148,232];
+    else if(t.key==="ethanol") reag=[236,242,245];
+    else if(t.hcl||t.pinch) reag=[232,240,244];
+    if(kind==="starch") cloudy=.3; if(kind==="protein") cloudy=.18;
+    if(kind==="oil"){
+      if(!aq) L=[{c:OIL,f:1}];
+      else if(t.key==="ethanol"&&!t.cont){
+        if(t.eth&&t.shaken&&t.wat){L=[{c:[250,250,247],f:1,op:.98}];}
+        else if(t.eth&&t.shaken){L=[{c:[240,243,240],f:1}];}
+        else L=[{c:reag||[240,244,244],f:.62},{c:OIL,f:.38}];
+      } else L=[{c:reag||[226,240,245],f:.62},{c:t.cont?reag:OIL,f:.38}];
+    } else L=[{c:reag||BASE[kind],f:1}];
+    return {vol,L,precip,cloudy};
+  }
+
+  function tubeSVG(t,cx,top,uid,sc,ghost){
+    const w=30,h=150,r=15,x=cx-15;
+    const p=`M${x} ${top} V${top+h-r} a${r} ${r} 0 0 0 ${w} 0 V${top}`;
+    let s=`<g${sc?` transform="translate(${cx} ${top}) scale(${sc}) translate(${-cx} ${-top})"`:""}>`;
+    s+=`<clipPath id="tc${uid}"><path d="${p} Z"/></clipPath>`;
+    if(ghost) return s+`<path d="${p}" fill="none" stroke="#9fb0b5" stroke-dasharray="4 3"/></g>`;
+    s+=`<path d="${p} Z" fill="rgba(255,255,255,.55)"/>`;
+    if(t){
+      const v=view(t),inner=h-4,lh=Math.min(.9,.1+v.vol*.1)*inner;let y=top+h-2;
+      s+=`<g clip-path="url(#tc${uid})">`;
+      v.L.forEach(l=>{const ht=lh*l.f;y-=ht;s+=`<rect x="${x}" y="${y}" width="${w}" height="${ht+.5}" fill="${rgb(l.c)}" fill-opacity="${l.op||.88}"/>`;});
+      if(v.cloudy) s+=`<rect x="${x}" y="${top+h-2-lh}" width="${w}" height="${lh}" fill="#fff" fill-opacity="${v.cloudy}"/>`;
+      if(v.precip) s+=`<ellipse cx="${cx}" cy="${top+h-6}" rx="13" ry="8" fill="${rgb(v.precip)}"/>`;
+      if(t.fizz) for(let i=0;i<6;i++) s+=`<circle class="bub" style="animation-delay:${i*.15}s" cx="${x+6+(i*5)%20}" cy="${top+h-14-(i*7)%30}" r="2.4" fill="#fff" fill-opacity=".9"/>`;
+      s+=`</g>`;
+    }
+    s+=`<path d="${p}" fill="none" stroke="#4b5f66" stroke-width="2"/>`;
+    s+=`<rect x="${x-3}" y="${top-4}" width="${w+6}" height="5" rx="2" fill="#dfe8ea" stroke="#4b5f66"/>`;
+    s+=`<line x1="${x+5}" y1="${top+10}" x2="${x+5}" y2="${top+h-24}" stroke="#fff" stroke-width="3" stroke-opacity=".7" stroke-linecap="round"/>`;
+    return s+`</g>`;
+  }
+
+  function jarSVG(L,x,y,kind,sel){
+    const c=BASE[kind];
+    return `<g class="hot${sel?" sel":""}" data-act="sample" data-k="${L}">
+      <rect class="hl" x="${x}" y="${y}" width="52" height="64" rx="9" fill="#f4fafb" stroke="#4b5f66" stroke-width="1.8"/>
+      <rect x="${x+3}" y="${y+16}" width="46" height="45" rx="6" fill="${rgb(c)}" fill-opacity="${kind==="oil"?.9:.7}"/>
+      ${kind==="starch"||kind==="protein"?`<rect x="${x+3}" y="${y+16}" width="46" height="45" rx="6" fill="#fff" fill-opacity=".35"/>`:""}
+      <rect x="${x+6}" y="${y-8}" width="40" height="10" rx="3" fill="#8f9ea3" stroke="#4b5f66"/>
+      <rect x="${x+11}" y="${y+26}" width="30" height="24" rx="3" fill="#fff" stroke="#c9c2b0"/>
+      <text x="${x+26}" y="${y+44}" font-size="17" font-weight="800" text-anchor="middle" fill="#14303A">${L}</text></g>`;
+  }
+  function bottleSVG(r,x,y,sel){
+    const label=r.n;
+    return `<g class="hot${sel?" sel":""}" data-act="reagent" data-k="${r.k}">
+      ${r.p?`<rect class="hl" x="${x}" y="${y+22}" width="40" height="46" rx="6" fill="#f4fafb" stroke="#4b5f66" stroke-width="1.8"/>
+      <path d="M${x+4} ${y+34} q16 -10 32 0 v28 h-32 z" fill="#fff" stroke="#d5d5d5"/><rect x="${x+8}" y="${y+14}" width="24" height="9" rx="2" fill="#8f9ea3" stroke="#4b5f66"/>`
+      :`<rect x="${x+14}" y="${y}" width="12" height="20" rx="5" fill="#2c2c2c"/><rect x="${x+11}" y="${y+18}" width="18" height="6" rx="2" fill="#4b5f66"/>
+      <path class="hl" d="M${x+9} ${y+24} h22 l8 10 v34 q0 4 -4 4 h-30 q-4 0 -4 -4 v-34 z" fill="#a7743d" fill-opacity=".85" stroke="#4b5f66" stroke-width="1.8"/>
+      <rect x="${x+4}" y="${y+46}" width="32" height="16" rx="5" fill="${rgb(r.c)}" fill-opacity=".9"/>`}
+      <rect x="${x+3}" y="${y+40}" width="34" height="14" rx="2" fill="#fff" stroke="#c9c2b0"/>
+      <text x="${x+20}" y="${y+50}" font-size="7.5" font-weight="700" text-anchor="middle" fill="#14303A">${label}</text></g>`;
+  }
+
+  function renderFood(){
+    let s=`<rect x="0" y="405" width="760" height="35" fill="#e9e2d0"/><rect x="0" y="403" width="760" height="3" fill="#cfc7b2"/>`;
+    // sample jars
+    s+=`<text x="12" y="20" font-size="12" font-weight="700" fill="#5b6f76">SAMPLES</text>`;
+    ["A","B","C","D"].forEach((L,i)=>{s+=jarSVG(L,18+i*68,34,F.s[L],false);});
+    s+=`<text x="300" y="20" font-size="12" font-weight="700" fill="#5b6f76">REAGENTS (tap to select)</text>`;
+    REAG.forEach((r,i)=>{s+=bottleSVG(r,298+i*66,30,F.sel===r.k);});
+    // rack
+    s+=`<rect x="28" y="388" width="262" height="16" rx="4" fill="#fff" stroke="#c9c2b0"/>`;
+    s+=`<rect x="26" y="236" width="266" height="10" rx="3" fill="#b98b52" stroke="#8a6535"/><rect x="26" y="320" width="266" height="10" rx="3" fill="#b98b52" stroke="#8a6535"/>`;
+    s+=`<rect x="30" y="236" width="8" height="150" fill="#a37a45"/><rect x="280" y="236" width="8" height="150" fill="#a37a45"/>`;
+    F.tubes.forEach((t,i)=>{
+      const cx=72+i*64;
+      s+=`<g class="hot" data-act="tube" data-k="${i}">`+tubeSVG(t&&!t.inBath?t:null,cx,176,i,0,t&&t.inBath)+
+        (t&&!t.inBath?`<rect x="${cx-11}" y="262" width="22" height="22" rx="2" fill="#fff" stroke="#c9c2b0" fill-opacity="${F.lab?1:.0}" stroke-opacity="${F.lab?1:0}"/><text x="${cx}" y="279" font-size="15" font-weight="800" text-anchor="middle" fill="#14303A" opacity="${F.lab?1:0}">${t.s}</text>`:"")+
+        `<rect class="hl" x="${cx-22}" y="170" width="44" height="164" rx="8" fill="none"/></g>`;
+      s+=`<text x="${cx}" y="378" font-size="12" font-weight="700" text-anchor="middle" fill="#5b6f76">${i+1}</text>`;
+    });
+    // water bath
+    const bx=486,by=190,bw=160,bh=110,wt=by+26;
+    s+=`<line x1="${bx+10}" y1="${by+bh}" x2="${bx-14}" y2="408" stroke="#4b5f66" stroke-width="4"/><line x1="${bx+bw-10}" y1="${by+bh}" x2="${bx+bw+14}" y2="408" stroke="#4b5f66" stroke-width="4"/><line x1="${bx+bw/2}" y1="${by+bh}" x2="${bx+bw/2}" y2="408" stroke="#4b5f66" stroke-width="4"/>`;
+    s+=`<rect x="${bx-6}" y="${by+bh}" width="${bw+12}" height="5" rx="2" fill="#4b5f66"/>`;
+    s+=`<rect x="${bx+bw/2-8}" y="352" width="16" height="52" rx="3" fill="#8f9ea3" stroke="#4b5f66"/><ellipse cx="${bx+bw/2}" cy="405" rx="34" ry="6" fill="#4b5f66"/><circle cx="${bx+bw/2+8}" cy="380" r="3" fill="#2c2c2c"/>`;
+    s+=`<g id="flameG" style="display:${F.lit?"block":"none"}" class="flame"><path d="M${bx+bw/2} 322 q-14 16 -8 30 h16 q6 -14 -8 -30z" fill="#4a90e2"/><path d="M${bx+bw/2} 334 q-7 8 -4 18 h8 q3 -10 -4 -18z" fill="#f4c23b"/></g>`;
+    s+=`<clipPath id="bclip"><rect x="${bx+2}" y="${by}" width="${bw-4}" height="${bh-2}" rx="6"/></clipPath>`;
+    s+=`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="8" fill="#f4fafb" fill-opacity=".6"/>`;
+    if(F.filled) s+=`<rect x="${bx+2}" y="${wt}" width="${bw-4}" height="${by+bh-wt-2}" rx="6" fill="#8fc9e8" fill-opacity=".55"/>`;
+    let k=0; F.tubes.forEach((t,i)=>{ if(t&&t.inBath){ s+=tubeSVG(t,bx+26+k*34,by-8,"b"+i,.8,false); k++; }});
+    s+=`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="8" fill="none" stroke="#4b5f66" stroke-width="2.2"/>`;
+    if(F.filled&&F.temp>60) for(let i=0;i<4;i++) s+=`<circle class="bub" style="animation-delay:${i*.25}s" cx="${bx+30+i*30}" cy="${by+bh-14}" r="3" fill="#fff" fill-opacity=".8"/>`;
+    // thermometer
+    const tx=bx+bw-14;
+    s+=`<rect x="${tx-4}" y="${by-34}" width="8" height="${bh+6}" rx="4" fill="#fff" stroke="#4b5f66"/><circle cx="${tx}" cy="${by+bh-8}" r="7" fill="#d33" stroke="#4b5f66"/><rect id="merc" x="${tx-2}" y="${by+bh-8}" width="4" height="0" fill="#d33"/>`;
+    s+=`<text x="${bx+bw/2}" y="${by-44}" font-size="12" font-weight="700" text-anchor="middle" fill="#5b6f76">WATER BATH</text>`;
+    s+=`<text id="tempTxt" x="${tx}" y="${by-40}" font-size="11" font-weight="700" text-anchor="middle" fill="#14303A"></text>`;
+    $("fsvg").innerHTML=s; thermo();
+  }
+  function thermo(){
+    const m=$("merc"); const bx=486,by=190,bh=110,top=by-30,bot=by+bh-8;
+    if(m){const hgt=Math.max(0,(F.temp-20)/80*(bot-top));m.setAttribute("y",bot-hgt);m.setAttribute("height",hgt);}
+    $("f_temp").textContent=Math.round(F.temp)+" °C";
+    const fl=$("flameG"); if(fl) fl.style.display=F.lit?"block":"none";
+  }
+  setInterval(()=>{
+    let t=F.temp;
+    if(F.filled&&F.lit) t=Math.min(94,t+4.5); else if(t>25) t=Math.max(25,t-1.2);
+    if(Math.abs(t-F.temp)>.05){F.temp=t;thermo();stepsUI();}
+  },150);
+
+  function ensureLabel(){ if(!F.lab) mistake("label"); }
+  function guard(){ if(F.heating){fsay("Wait: your tubes are in the water bath.","bad");return true;} return false; }
+
+  function pour(L){
+    if(guard()) return;
+    const i=F.tubes.findIndex(t=>!t); if(i<0){fsay("All four tubes are full. Empty and rinse the tubes first.","bad");return;}
+    F.tubes[i]=newTube(L);
+    if(!F.lab){ F.mist.label=1; fsay(`Poured 2 mL of sample ${L} into tube ${i+1}. <span class="bad">⚠ ${MISTAKES.label}</span>`); }
+    else fsay(`Poured 2 mL of sample ${L} into tube ${i+1}. Now choose a reagent.`);
+    renderFood(); ui();
+  }
+  function addReagent(i){
+    if(guard()) return;
+    const t=F.tubes[i]; if(!t){fsay("That tube is empty. Pour a sample into it first.","bad");return;}
+    if(!F.sel){fsay("Select a reagent bottle first.","bad");return;}
+    const k=F.sel; let note="";
+    const needKey=(key)=>{ if(t.key&&t.key!==key){ if(!t.cont){t.cont=true; mistake("contam");} return false;} t.key=key; return true; };
+    if(k==="ben"){
+      if(!F.goggles&&!F.mist.goggles){F.mist.goggles=1;}
+      if(needKey("benedict")){ t.ben++; if(t.acid&&!t.neut) mistake("acid"); else if(t.ben===4) mistake("excess"); else note=t.ben<3?"Benedict's added (blue). Now heat the tube in the water bath for 2 minutes.":"That is enough Benedict's reagent."; }
+    } else if(k==="iod"){
+      if(needKey("iodine")){ t.iod++; if(t.iod===6) mistake("excess"); else note=`Iodine drop ${t.iod} added.`; }
+    } else if(k==="biu"){
+      if(needKey("biuret")){ t.biu++; if(t.biu===4) mistake("excess"); else note=`Biuret reagent (${t.biu} mL) added.`; }
+    } else if(k==="eth"){
+      if(F.lit) mistake("flame");
+      if(needKey("ethanol")){ if(t.eth>=1) note="You already added ethanol."; else { t.eth=1; note="Ethanol added. Now shake the tube (use the Shake button) so the lipid dissolves, then add water."; } }
+    } else if(k==="wat"){
+      if(needKey("ethanol")){ if(!t.eth){ mistake("order","Add ethanol first, shake, then add water."); } t.wat=1; if(t.eth&&!t.shaken) note="Water added, but you did not shake the ethanol mixture first."; else if(t.eth) note="Water added. Look for a cloudy white emulsion."; }
+    } else if(k==="hcl"){
+      if(t.ben>0||(t.key&&t.key!=="benedict")){ if(t.key&&t.key!=="benedict"){ if(!t.cont){t.cont=true;mistake("contam");} } else mistake("order"); }
+      else { t.hcl++; t.acid=true; if(!F.goggles) F.mist.goggles=1; note="Dilute HCl added. Heat the tube in the water bath to hydrolyse sucrose, then neutralise."; }
+    } else if(k==="bic"){
+      if(!t.acid){ note="There is no acid in this tube, so no need for sodium hydrogencarbonate."; }
+      else { t.pinch++; t.fizz=1; setTimeout(()=>{t.fizz=0;renderFood();},1300);
+        if(t.pinch>=2){ t.neut=true; t.acid=false; if(!t.hydro) mistake("hydro"); else note="Fizzing has stopped: the acid is neutralised. You can now add Benedict's reagent."; }
+        else note="It is fizzing. Keep adding until the fizzing stops."; }
+    }
+    if(note) fsay(note);
+    renderFood(); ui();
+  }
+  function shake(i){ if(guard())return; const t=F.tubes[i]; if(!t){fsay("That tube is empty.","bad");return;} t.shaken=true; fsay(`Tube ${i+1} shaken.`); ui(); }
+  function flame(i){
+    if(guard())return; const t=F.tubes[i]; if(!t){fsay("That tube is empty.","bad");return;}
+    if(!F.lit){fsay("The Bunsen is not lit.","bad");return;}
+    F.tubes[i]=null; mistake("direct","The contents spurted out, so the tube was emptied. Start again with a clean tube."); renderFood(); ui();
+  }
+  function needHeat(t){ return t&&!t.cont&&((t.key==="benedict"&&t.ben&&!t.heated)||(t.acid&&!t.hydro&&!t.ben)); }
+  function heat(){
+    if(guard())return;
+    if(!F.goggles) F.mist.goggles=1;
+    if(!F.filled){ mistake("bath"); return; }
+    if(!F.lit){ fsay("Light the Bunsen burner to heat the water.","bad"); return; }
+    if(F.temp<80){ fsay("The water is not hot enough yet. Wait until it reaches about 80 °C or more.","bad"); return; }
+    const idx=F.tubes.map((t,i)=>needHeat(t)?i:-1).filter(i=>i>=0);
+    if(!idx.length){ fsay("No tube needs heating. Heat tubes that contain Benedict's reagent (or HCl for the sucrose test).","bad"); return; }
+    idx.forEach(i=>F.tubes[i].inBath=true);
+    F.heating={t:0,idx}; $("f_clock").style.display=""; renderFood(); ui();
+    fsay("Tubes are in the hot water bath. Waiting 2 minutes (time is speeded up)…");
+    const iv=setInterval(()=>{
+      F.heating.t+=3; $("f_clock").textContent=Math.floor(F.heating.t/60)+":"+String(F.heating.t%60).padStart(2,"0");
+      if(F.heating.t>=120){
+        clearInterval(iv);
+        idx.forEach(i=>{const t=F.tubes[i]; t.inBath=false; if(t.key==="benedict") t.heated=true; else t.hydro=true;});
+        F.heating=null; $("f_clock").style.display="none";
+        fsay("Time is up. You took the tubes out with a test-tube holder. Look at the colours.");
+        renderFood(); ui();
+      }
+    },60);
+  }
+  function tubeObs(t){
+    const kind=F.s[t.s]; if(t.cont) return {row:null,msg:`Tube with sample ${t.s} is contaminated.`};
+    if(t.key==="benedict"){ if(!t.heated) return {row:null,msg:`Sample ${t.s}: heat the Benedict's tube first.`}; return {row:t.hydro?"hyd":"ben",val:BEN[benLevel(t)]}; }
+    if(t.key==="iodine") return {row:"iod",val:IOD[kind==="starch"?1:0]};
+    if(t.key==="biuret") return {row:"biu",val:BIU[kind==="protein"?1:0]};
+    if(t.key==="ethanol"){ if(!(t.eth&&t.wat)) return {row:null,msg:`Sample ${t.s}: finish the ethanol test (ethanol, shake, water).`}; return {row:"emu",val:EMU[(kind==="oil"&&t.shaken)?1:0]}; }
+    return {row:null,msg:null};
+  }
+  function recordRack(){
+    let n=0,msgs=[];
+    F.tubes.forEach(t=>{ if(!t) return; const o=tubeObs(t); if(o.row){F.obs[o.row+"_"+t.s]=o.val;n++;} else if(o.msg) msgs.push(o.msg); });
+    buildTable(); fsay(n?`Recorded ${n} observation${n>1?"s":""} from your rack. ${msgs.join(" ")}`:(msgs.join(" ")||"Nothing to record yet. Add a reagent to a tube first."), n?null:"bad"); ui();
+  }
+  function buildTable(){
+    let h=`<tr><th>Test</th>${["A","B","C","D"].map(L=>`<th>Sample ${L}</th>`).join("")}</tr>`;
+    ROWS.forEach(r=>{ h+=`<tr><td class="l">${r.t}</td>`+["A","B","C","D"].map(L=>`<td><select data-r="${r.k}" data-s="${L}"><option value="">—</option>${r.o.map(o=>`<option${F.obs[r.k+"_"+L]===o?" selected":""}>${o}</option>`).join("")}</select></td>`).join("")+`</tr>`; });
+    $("f_tbl").innerHTML=h;
+  }
+  $("f_tbl").onchange=e=>{const s=e.target; if(s.dataset.r) F.obs[s.dataset.r+"_"+s.dataset.s]=s.value; ui();};
+  function buildIds(){
+    $("f_ids").innerHTML=["A","B","C","D"].map(L=>`<label>Sample ${L}: <select data-id="${L}"><option value="">Choose…</option>${Object.keys(KINDS).map(k=>`<option value="${k}"${F.ids[L]===k?" selected":""}>${KINDS[k]}</option>`).join("")}</select></label>`).join("");
+  }
+  $("f_ids").onchange=e=>{ if(e.target.dataset.id) F.ids[e.target.dataset.id]=e.target.value; };
+
+  function trueObs(kind,row){
+    if(row==="ben") return kind==="glucose"?BEN[F.g]:BEN[0];
+    if(row==="hyd") return kind==="glucose"?BEN[F.g]:kind==="sucrose"?BEN[3]:BEN[0];
+    if(row==="iod") return kind==="starch"?IOD[1]:IOD[0];
+    if(row==="biu") return kind==="protein"?BIU[1]:BIU[0];
+    return kind==="oil"?EMU[1]:EMU[0];
+  }
+  function checkFood(){
+    let idPts=0,lines=[];
+    ["A","B","C","D"].forEach(L=>{
+      const k=F.s[L],g=F.ids[L];
+      if(g===k){
+        if(k==="sucrose"){
+          const hyd=F.obs["hyd_"+L], ben=F.obs["ben_"+L];
+          if(hyd&&hyd!==BEN[0]&&ben===BEN[0]){idPts+=12;lines.push(`<div><span class="ok">✔</span> Sample ${L}: sucrose. Well done: no change with Benedict's, but a positive result after acid hydrolysis.</div>`);}
+          else {idPts+=6;lines.push(`<div><span class="ok">½</span> Sample ${L}: sucrose is correct, but there is no evidence in your table. Benedict's alone stays blue; you must show a positive result after HCl hydrolysis.</div>`);}
+        } else {idPts+=12;lines.push(`<div><span class="ok">✔</span> Sample ${L}: ${KINDS[k]}.</div>`);}
+      } else lines.push(`<div><span class="bad">✘</span> Sample ${L}: you chose ${g?KINDS[g]:"nothing"}. It was <b>${KINDS[k]}</b>.</div>`);
+    });
+    let good=0; ROWS.slice(0,4).forEach(r=>["A","B","C","D"].forEach(L=>{ if(F.obs[r.k+"_"+L]===trueObs(F.s[L],r.k)) good++; }));
+    const obsPts=Math.round(good/16*20);
+    const mk=Object.keys(F.mist), tech=Math.max(0,32-8*mk.length);
+    const score=idPts+obsPts+tech;
+    F.checked=true; $("f_reveal").disabled=false;
+    $("f_fb").innerHTML=`<div class="msg">${lines.join("")}
+      <div style="margin-top:6px">Observations correct: <b>${good} of 16</b> (${obsPts}/20).</div>
+      <div style="margin-top:6px">Technique: <b>${tech}/32</b>${mk.length?`<ul>${mk.map(k=>`<li>${MISTAKES[k]}</li>`).join("")}</ul>`:" No mistakes. Excellent lab discipline!"}</div>
+      <div style="margin-top:6px">Lab score: <span class="score">${score}/100</span><div class="hint">48 identification + 20 observations + 32 technique (8 lost per type of mistake)</div></div></div><div id="f_work"></div>`;
+  }
+  function workedFood(){
+    if(!F.checked) return;
+    const why={glucose:`Benedict's (heated) turned ${BEN[F.g].toLowerCase()}: a <b>reducing sugar</b>. The further the colour moves from blue to brick-red, the more reducing sugar. Iodine, biuret and emulsion tests were negative.`,
+      starch:"Iodine turned <b>blue-black</b>: starch. Benedict's stayed blue.",
+      protein:"Biuret reagent turned <b>purple/violet</b>: peptide bonds are present, so protein.",
+      oil:"Ethanol dissolved the oil; poured into water it gave a <b>cloudy white emulsion</b>: lipid.",
+      sucrose:"Benedict's stayed blue (not a reducing sugar). After boiling with dilute HCl, then neutralising, Benedict's gave an <b>orange</b> colour: sucrose was hydrolysed to glucose + fructose.",
+      water:"No test changed colour: <b>distilled water</b> (the control)."};
+    $("f_work").innerHTML=`<div class="msg"><b>Worked solution</b>${["A","B","C","D"].map(L=>`<div style="margin-top:6px"><b>Sample ${L} = ${KINDS[F.s[L]]}</b><br>${why[F.s[L]]}</div>`).join("")}</div>`;
+  }
+
+  // ---- UI wiring ----
+  function buildControls(){
+    $("f_samples").innerHTML='<span class="hint">Pour sample:</span>'+["A","B","C","D"].map(L=>`<button class="chip" data-act="sample" data-k="${L}">Sample ${L}</button>`).join("");
+    $("f_reag").innerHTML='<span class="hint">Reagent:</span>'+REAG.map(r=>`<button class="chip${F.sel===r.k?" on":""}" data-act="reagent" data-k="${r.k}">${r.n}</button>`).join("");
+    $("f_tubes").innerHTML=[0,1,2,3].map(i=>{const t=F.tubes[i];return `<div class="tcard"><b>Tube ${i+1}</b> ${t?`<span class="tag">${F.lab?"Sample "+t.s:"unlabelled"}</span>`:'<span class="hint">empty</span>'}
+      <div class="row"><button class="small" data-act="tube" data-k="${i}">Add reagent</button><button class="small alt" data-act="shake" data-k="${i}">Shake</button><button class="small ghost" data-act="flame" data-k="${i}" title="Not recommended">🔥 Flame</button></div></div>`;}).join("");
+  }
+  function stepsUI(){
+    const ready=F.filled&&F.lit&&F.temp>=80;
+    const tested=F.tubes.some(t=>t&&tubeObs(t).row);
+    const done=[F.goggles,F.lab,ready,tested||Object.keys(F.obs).length>0,Object.keys(F.obs).length>0];
+    let now=done.findIndex(d=>!d); if(now<0)now=4;
+    ["fs1","fs2","fs3","fs4","fs5"].forEach((id,i)=>{$(id).className=done[i]?"done":(i===now?"now":"");});
+    $("f_b1").disabled=F.goggles; $("f_b2").disabled=F.lab;
+    $("f_b3a").disabled=F.filled; $("f_b3b").textContent=F.lit?"Turn off Bunsen":"Light Bunsen";
+    $("f_b4").disabled=!!F.heating;
+  }
+  function ui(){ buildControls(); stepsUI(); }
+  document.addEventListener("click",e=>{
+    const el=e.target.closest("#p_food [data-act]"); if(!el) return;
+    const k=el.dataset.k,a=el.dataset.act;
+    if(a==="sample") pour(k);
+    else if(a==="reagent"){F.sel=F.sel===k?null:k; fsay(F.sel?`Selected: ${REAG.find(r=>r.k===k).n}. Now tap a test tube (or "Add reagent").`:"Reagent deselected."); renderFood(); ui();}
+    else if(a==="tube") addReagent(+k);
+    else if(a==="shake") shake(+k);
+    else if(a==="flame") flame(+k);
+  });
+  $("f_b1").onclick=()=>{F.goggles=true;fsay("Goggles on. Next, label your test tubes.");ui();};
+  $("f_b2").onclick=()=>{F.lab=true;fsay("Tubes will be labelled with the sample letter. Prepare the water bath next.");renderFood();ui();};
+  $("f_b3a").onclick=()=>{F.filled=true;fsay("Beaker filled with water. Now light the Bunsen burner.");renderFood();ui();};
+  $("f_b3b").onclick=()=>{
+    F.lit=!F.lit;
+    if(F.lit&&!F.filled){mistake("dry");}
+    else fsay(F.lit?"Bunsen lit. The water will heat up. Wait until about 90 °C.":"Bunsen turned off.");
+    thermo();renderFood();ui();};
+  $("f_b4").onclick=heat; $("f_b5").onclick=recordRack;
+  $("f_rinse").onclick=()=>{ if(guard())return; F.tubes=[null,null,null,null]; fsay("Tubes emptied and rinsed. Ready for the next batch."); renderFood(); ui(); };
+  $("f_check").onclick=checkFood; $("f_reveal").onclick=workedFood;
+  $("f_restart").onclick=()=>{ if(F.heating)return; initFood(); };
+  function initFood(){
+    newFood(); $("f_fb").innerHTML=""; $("f_reveal").disabled=true; $("f_clock").style.display="none";
+    fsay("Welcome! Start by putting on your goggles."); renderFood(); buildTable(); buildIds(); ui();
+  }
+  quiz("f_quiz",[
+    {q:"Which reagent turns blue-black in the presence of starch?",o:["Benedict's solution","Iodine solution","Biuret reagent","Ethanol"],a:1,e:"Iodine forms a blue-black complex with starch."},
+    {q:"Why must acid be neutralised before doing Benedict's test on hydrolysed sucrose?",o:["Benedict's reagent only works in alkaline conditions","To cool the mixture","To dissolve the sucrose","To remove the glucose"],a:0,e:"Benedict's reagent contains sodium carbonate and works in alkaline conditions; acid prevents the colour change."},
+    {q:"Why is a water bath used instead of heating the tube in the flame?",o:["Water is cheaper than gas","It gives even, controlled heating and stops the liquid spurting","It makes the reagent change colour faster","The flame would turn the reagent black"],a:1,e:"A water bath heats gently and evenly (about 80 to 90 °C), and prevents the contents from spurting out."}
+  ]);
+
+  /* =====================================================================
+     OSMOSIS
+  ===================================================================== */
+  const CONC=[0,0.2,0.4,0.6,0.8,1.0];
+  const OM={len:"Cylinders were not trimmed to the same length. The cylinders must be identical in size for a fair test.",
+    label:"You poured the solutions before labelling the beakers. Always label first so nothing gets mixed up.",
+    blot:"You did not blot the cylinders dry before reweighing. Extra surface water makes the mass too high.",
+    order:"You tried to put cylinders in the solutions before weighing them. You must record the starting mass first."};
+  let O;
+  function newOsmo(){
+    O={cut:false,len:null,trimmed:false,lab:false,filled:false,m0:[null,null,null,null,null,null],placed:false,timed:false,removed:false,blot:false,m1:[null,null,null,null,null,null],
+       c0:0.3+Math.random()*0.2,mist:{},bal:null,timer:0,busy:false,checked:false,onBal:null};
+    O.pct=CONC.map(c=>26*(O.c0-c)+gauss()*0.5);
+  }
+  const osay=(h,c)=>{$("o_msg").innerHTML=c?`<span class="${c}">${h}</span>`:h};
+  const omist=(k)=>{O.mist[k]=1;osay("⚠ "+OM[k],"bad");};
+  const mass0=(L)=>0.848*L;
+  function renderOsmo(){
+    let s=`<rect x="0" y="372" width="760" height="38" fill="#e9e2d0"/><rect x="0" y="370" width="760" height="3" fill="#cfc7b2"/>`;
+    // potato + borer
+    s+=`<text x="14" y="16" font-size="12" font-weight="700" fill="#5b6f76">POTATO</text>`;
+    s+=`<ellipse cx="110" cy="92" rx="96" ry="60" fill="#b78a4d" stroke="#8a6535" stroke-width="2"/><ellipse cx="110" cy="92" rx="80" ry="46" fill="#f2e2b4" stroke="#d6c28a"/>`;
+    for(let i=0;i<(O.cut?6:0);i++){const a=i/6*Math.PI*2;s+=`<circle cx="${110+Math.cos(a)*38}" cy="${92+Math.sin(a)*22}" r="7" fill="#a47a3e" stroke="#8a6535"/>`;}
+    s+=`<rect x="150" y="28" width="12" height="72" rx="5" fill="#b9c3c7" stroke="#4b5f66" transform="rotate(25 156 64)"/><rect x="158" y="14" width="30" height="7" rx="3" fill="#8a6535" transform="rotate(25 156 64)"/>`;
+    s+=`<text x="110" y="168" font-size="11" text-anchor="middle" fill="#5b6f76">cork borer</text>`;
+    // tile with cylinders and ruler
+    s+=`<text x="244" y="16" font-size="12" font-weight="700" fill="#5b6f76">WHITE TILE AND RULER</text>`;
+    s+=`<rect x="240" y="22" width="262" height="168" rx="6" fill="#fff" stroke="#c9c2b0" stroke-width="2"/>`;
+    const sc=36;
+    for(let i=0;i<6;i++){
+      const L=O.cut?(O.len[i]):0, w=L*sc, y=34+i*20;
+      if(!O.cut) continue;
+      const inB=O.placed&&!O.removed, wt=O.m0[i]!==null;
+      if(inB) continue;
+      s+=`<g class="hot" data-act="cyl" data-k="${i}"><rect class="hl" x="250" y="${y}" width="${w}" height="13" rx="6" fill="${O.removed&&!O.blot?"#e8d9a8":"#f0dfae"}" stroke="#c9ad6b"/>
+        <text x="${250+w+8}" y="${y+11}" font-size="11" font-weight="700" fill="#14303A">${i+1}${wt?` ✓ ${O.m0[i].toFixed(2)} g`:""}</text></g>`;
+    }
+    s+=`<rect x="248" y="162" width="${6*sc}" height="18" fill="#f4e7a6" stroke="#b9a24d"/>`;
+    for(let cm=0;cm<=6;cm++){s+=`<line x1="${250+cm*sc}" y1="162" x2="${250+cm*sc}" y2="176" stroke="#5b4a10" stroke-width="1.2"/><text x="${250+cm*sc}" y="188" font-size="9" text-anchor="middle" fill="#5b4a10">${cm}</text>`;
+      if(cm<6)for(let k=1;k<10;k++)s+=`<line x1="${250+cm*sc+k*sc/10}" y1="162" x2="${250+cm*sc+k*sc/10}" y2="${k===5?172:168}" stroke="#5b4a10" stroke-width=".6"/>`;}
+    // balance
+    s+=`<text x="528" y="16" font-size="12" font-weight="700" fill="#5b6f76">BALANCE (0.01 g)</text>`;
+    s+=`<rect x="526" y="100" width="218" height="86" rx="12" fill="#cfd8dc" stroke="#4b5f66" stroke-width="2"/><rect x="556" y="112" width="130" height="34" rx="5" fill="#0f2a2a"/>
+        <text id="balTxt" x="621" y="137" font-size="22" font-family="ui-monospace,monospace" text-anchor="middle" fill="#7dffc9">${O.bal===null?"0.00":O.bal.toFixed(2)} g</text>
+        <ellipse cx="635" cy="92" rx="66" ry="10" fill="#e0e6e9" stroke="#4b5f66" stroke-width="2"/><rect x="630" y="94" width="10" height="8" fill="#4b5f66"/>`;
+    if(O.onBal!==null&&O.cut){const L=O.len[O.onBal];s+=`<rect x="${635-L*sc/2*.9}" y="76" width="${L*sc*.9}" height="13" rx="6" fill="#f0dfae" stroke="#c9ad6b"/>`;}
+    s+=`<rect x="556" y="154" width="130" height="22" rx="5" fill="#a7b3b8"/><text x="621" y="170" font-size="11" text-anchor="middle" fill="#14303A">ZERO  ·  g</text>`;
+    // clock
+    s+=`<g><circle cx="560" cy="58" r="0"/></g>`;
+    // beakers
+    s+=`<text x="14" y="214" font-size="12" font-weight="700" fill="#5b6f76">BEAKERS (30 mL each)</text>`;
+    for(let i=0;i<6;i++){
+      const x=24+i*120,y=224,w=96,h=130;
+      s+=`<clipPath id="oc${i}"><rect x="${x+2}" y="${y}" width="${w-4}" height="${h-2}" rx="6"/></clipPath>`;
+      s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#f4fafb" fill-opacity=".6"/>`;
+      if(O.filled) s+=`<rect x="${x+2}" y="${y+46}" width="${w-4}" height="${h-48}" rx="6" fill="${rgb([190+Math.round(CONC[i]*10),225,238])}" fill-opacity=".6"/>`;
+      if(O.placed&&!O.removed){
+        const stretch=1+(O.timed?O.pct[i]/100*1.5:0);
+        s+=`<rect x="${x+w/2-9}" y="${y+h-14-80*stretch}" width="18" height="${80*stretch}" rx="8" fill="#f0dfae" stroke="#c9ad6b"/>`;
+      }
+      s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="none" stroke="#4b5f66" stroke-width="2"/>`;
+      s+=`<rect x="${x+14}" y="${y+h-50}" width="${w-28}" height="22" rx="3" fill="#fff" stroke="#c9c2b0" opacity="${O.lab?1:.0}"/><text x="${x+w/2}" y="${y+h-35}" font-size="13" font-weight="800" text-anchor="middle" fill="#14303A" opacity="${O.lab?1:0}">${CONC[i].toFixed(1)} M</text>`;
+      s+=`<text x="${x+w/2}" y="${y+h+16}" font-size="12" font-weight="700" text-anchor="middle" fill="#5b6f76">${i+1}</text>`;
+    }
+    // clock widget
+    s+=`<g><circle cx="470" cy="214" r="0"/></g>`;
+    $("osvg").innerHTML=s;
+  }
+  function pctOf(i){ return (O.m1[i]-O.m0[i])/O.m0[i]*100; }
+  function buildOT(){
+    let h=`<tr><th>Beaker</th><th>Sucrose (mol/L)</th><th>Initial mass (g)</th><th>Final mass (g)</th><th>Change (g)</th><th>% change</th></tr>`;
+    for(let i=0;i<6;i++){
+      const a=O.m0[i],b=O.m1[i];
+      h+=`<tr><td>${i+1}</td><td>${CONC[i].toFixed(1)}</td><td>${a===null?"—":a.toFixed(2)}</td><td>${b===null?"—":b.toFixed(2)}</td><td>${b===null||a===null?"—":(b-a).toFixed(2)}</td><td>${b===null||a===null?"—":pctOf(i).toFixed(1)}</td></tr>`;
+    }
+    $("o_tbl").innerHTML=h; drawGraph();
+  }
+  function fit(){
+    const p=[];for(let i=0;i<6;i++) if(O.m1[i]!==null&&O.m0[i]!==null) p.push([CONC[i],pctOf(i)]);
+    if(p.length<4) return null;
+    const n=p.length,sx=p.reduce((a,q)=>a+q[0],0),sy=p.reduce((a,q)=>a+q[1],0),sxx=p.reduce((a,q)=>a+q[0]*q[0],0),sxy=p.reduce((a,q)=>a+q[0]*q[1],0);
+    const m=(n*sxy-sx*sy)/(n*sxx-sx*sx),b=(sy-m*sx)/n;return {m,b,x0:-b/m};
+  }
+  function drawGraph(){
+    const c=$("o_graph"),g=c.getContext("2d"),W=c.width,H=c.height;g.clearRect(0,0,W,H);
+    const pts=[];for(let i=0;i<6;i++) if(O.m1[i]!==null&&O.m0[i]!==null) pts.push([CONC[i],pctOf(i)]);
+    const L=56,R=16,T=14,B=44,pw=W-L-R,ph=H-T-B;
+    const ymax=Math.max(15,Math.ceil(Math.max(...pts.map(p=>p[1]),0)/5)*5), ymin=Math.min(-15,Math.floor(Math.min(...pts.map(p=>p[1]),0)/5)*5);
+    const X=x=>L+x/1.0*pw,Y=y=>T+(ymax-y)/(ymax-ymin)*ph;
+    g.font="12px sans-serif";g.lineWidth=1;g.strokeStyle="#e5dfd0";g.fillStyle="#5b6f76";
+    for(let y=ymin;y<=ymax;y+=5){g.beginPath();g.moveTo(L,Y(y));g.lineTo(W-R,Y(y));g.stroke();g.textAlign="right";g.fillText(y,L-6,Y(y)+4);}
+    for(let x=0;x<=1.0001;x+=0.2){g.beginPath();g.moveTo(X(x),T);g.lineTo(X(x),T+ph);g.stroke();g.textAlign="center";g.fillText(x.toFixed(1),X(x),H-24);}
+    g.fillStyle="#14303A";g.textAlign="center";g.fillText("Sucrose concentration (mol/L)",L+pw/2,H-6);
+    g.save();g.translate(14,T+ph/2);g.rotate(-Math.PI/2);g.fillText("% change in mass",0,0);g.restore();
+    g.strokeStyle="#14303A";g.lineWidth=2;g.beginPath();g.moveTo(L,Y(0));g.lineTo(W-R,Y(0));g.stroke();g.strokeRect(L,T,pw,ph);
+    const f=fit();
+    if(f){g.strokeStyle="#1F7A74";g.lineWidth=2.5;g.beginPath();g.moveTo(X(0),Y(f.b));g.lineTo(X(1),Y(f.m+f.b));g.stroke();}
+    g.fillStyle="#C0502F";pts.forEach(p=>{g.beginPath();g.arc(X(p[0]),Y(p[1]),5,0,7);g.fill();});
+    $("o_gnote").textContent=pts.length<4?"The graph appears as you record the final masses (at least 4 points for the line of best fit).":"The line of best fit crosses the x-axis (0 % change) at the isotonic concentration. Read the value from the graph.";
+  }
+  function oUI(){
+    const done=[O.cut,O.trimmed,O.lab&&O.filled,O.m0.every(v=>v!==null),O.placed,O.timed,O.removed&&O.blot,O.m1.every(v=>v!==null)];
+    let now=done.findIndex(d=>!d);if(now<0)now=7;
+    for(let i=0;i<8;i++) $("os"+(i+1)).className=done[i]?"done":(i===now?"now":"");
+    $("o_b1").disabled=O.cut; $("o_b2").disabled=!O.cut||O.trimmed; $("o_len").disabled=!O.cut||O.trimmed;
+    $("o_b3a").disabled=O.lab; $("o_b3b").disabled=O.filled;
+    $("o_b4").disabled=!O.cut||O.m0.every(v=>v!==null)||O.placed; $("o_b5").disabled=O.placed||!O.filled;
+    $("o_b6").disabled=!O.placed||O.timed||O.busy; $("o_b7a").disabled=!O.timed||O.removed; $("o_b7b").disabled=!O.removed||O.blot;
+    $("o_b8").disabled=!O.removed||O.m1.every(v=>v!==null);
+  }
+  function weigh0(i){
+    if(!O.cut){osay("Cut the cylinders first.","bad");return;}
+    if(O.placed){osay("The cylinders are already in the solutions.","bad");return;}
+    if(O.m0[i]!==null){osay(`Cylinder ${i+1} is already weighed: ${O.m0[i].toFixed(2)} g.`);O.onBal=i;O.bal=O.m0[i];renderOsmo();return;}
+    if(!O.trimmed&&!O.mist.len){O.mist.len=1;}
+    const m=mass0(O.len[i])*(1+gauss()*.008);O.m0[i]=Math.round(m*100)/100;O.bal=O.m0[i];O.onBal=i;
+    osay(`Cylinder ${i+1} weighs ${O.m0[i].toFixed(2)} g. Recorded in the table.`+(!O.trimmed?` <span class="bad">⚠ ${OM.len}</span>`:""));
+    renderOsmo();buildOT();oUI();$("o_bal").textContent=O.bal.toFixed(2)+" g";
+  }
+  function weigh1(i){
+    if(!O.removed){osay("Take the cylinders out of the solutions first.","bad");return;}
+    if(O.m1[i]!==null){return;}
+    let true_m=O.m0[i]*(1+O.pct[i]/100)+gauss()*.01;
+    if(!O.blot){true_m+=0.10+Math.random()*.15;O.mist.blot=1;}
+    O.m1[i]=Math.round(true_m*100)/100;O.bal=O.m1[i];O.onBal=i;
+    osay(`Cylinder ${i+1} now weighs ${O.m1[i].toFixed(2)} g.`+(!O.blot?` <span class="bad">⚠ ${OM.blot}</span>`:""));
+    renderOsmo();buildOT();oUI();$("o_bal").textContent=O.bal.toFixed(2)+" g";
+  }
+  $("o_len").innerHTML=[3.0,2.8,2.6,2.4,2.2,2.0].map(v=>`<option value="${v}">${v.toFixed(1)} cm</option>`).join("");
+  $("o_b1").onclick=()=>{O.cut=true;O.len=[0,0,0,0,0,0].map(()=>Math.round((3.0+Math.random()*.9)*10)/10);osay("Six cylinders cut. They are different lengths. Measure with the ruler and trim them all to the same length.");renderOsmo();oUI();};
+  $("o_b2").onclick=()=>{const v=+$("o_len").value;if(v>Math.min(...O.len)){osay("Cannot trim to that length: some cylinders are shorter than that.","bad");return;}O.len=O.len.map(()=>v);O.trimmed=true;osay(`All cylinders trimmed to ${v.toFixed(1)} cm.`);renderOsmo();oUI();};
+  $("o_b3a").onclick=()=>{O.lab=true;osay("Beakers labelled 0.0 to 1.0 M. Now pour the solutions.");renderOsmo();oUI();};
+  $("o_b3b").onclick=()=>{O.filled=true;if(!O.lab){omist("label");}else osay("30 mL of each sucrose solution poured into the beakers.");renderOsmo();oUI();};
+  $("o_b4").onclick=()=>{const i=O.m0.findIndex(v=>v===null);if(i>=0)weigh0(i);};
+  $("o_b5").onclick=()=>{
+    if(!O.m0.every(v=>v!==null)){omist("order");return;}
+    O.placed=true;osay("One cylinder is now in each beaker. Start the timer.");renderOsmo();oUI();};
+  $("o_b6").onclick=()=>{
+    O.busy=true;oUI();osay("Leaving the cylinders for 30 minutes (time is speeded up)…");
+    let t=0;const iv=setInterval(()=>{t+=60;$("o_clock").textContent=Math.floor(t/60)+":"+String(t%60).padStart(2,"0");
+      if(t>=1800){clearInterval(iv);O.timed=true;O.busy=false;$("o_clock").textContent="30:00";osay("30 minutes are up. Remove the cylinders from the beakers.");renderOsmo();oUI();}},45);};
+  $("o_b7a").onclick=()=>{O.removed=true;osay("Cylinders removed with forceps and placed on the tile. Now blot them dry with a paper towel.");renderOsmo();oUI();};
+  $("o_b7b").onclick=()=>{O.blot=true;osay("Cylinders blotted dry. Now reweigh them.");renderOsmo();oUI();};
+  $("o_b8").onclick=()=>{const i=O.m1.findIndex(v=>v===null);if(i>=0)weigh1(i);};
+  $("osvg").addEventListener("click",e=>{const el=e.target.closest("[data-act=cyl]");if(!el)return;const i=+el.dataset.k;O.removed?weigh1(i):weigh0(i);});
+  function checkOsmo(){
+    const f=fit(),done=O.m1.filter(v=>v!==null).length;
+    const ans=parseFloat($("o_ans").value),why=$("o_why").value;
+    if(done<4){$("o_fb").innerHTML='<div class="msg">Weigh at least four cylinders after the experiment first.</div>';return;}
+    const dataPts=Math.round(done/6*30);
+    const mk=Object.keys(O.mist),tech=Math.max(0,30-10*mk.length);
+    const err=Math.abs(ans-O.c0); const iso=!isFinite(ans)?0:err<=.05?30:err<=.10?15:0;
+    const whyPts=why==="a"?10:0;
+    const score=dataPts+tech+iso+whyPts; O.checked=true;$("o_reveal").disabled=false;
+    $("o_fb").innerHTML=`<div class="msg">
+      <div>${iso===30?'<span class="ok">✔</span>':iso===15?'<span class="ok">½</span>':'<span class="bad">✘</span>'} <b>Isotonic concentration:</b> you gave ${isFinite(ans)?ans.toFixed(2):"nothing"} mol/L. The true value for this potato was <b>${O.c0.toFixed(2)} mol/L</b>${f?` (your line crosses zero at ${f.x0.toFixed(2)} mol/L)`:""}.</div>
+      <div>${whyPts?'<span class="ok">✔</span>':'<span class="bad">✘</span>'} <b>Explanation:</b> ${whyPts?"Correct: water moves out by osmosis, so the cylinder loses mass.":"Water leaves the cells by osmosis, because the solution has a lower water potential than the cells."}</div>
+      <div style="margin-top:6px">Data recorded: <b>${dataPts}/30</b></div>
+      <div style="margin-top:6px">Technique: <b>${tech}/30</b>${mk.length?`<ul>${mk.map(k=>`<li>${OM[k]}</li>`).join("")}</ul>`:" No mistakes. Well done!"}</div>
+      <div style="margin-top:6px">Lab score: <span class="score">${score}/100</span><div class="hint">30 data + 30 technique + 30 isotonic point + 10 explanation</div></div></div><div id="o_work"></div>`;
+  }
+  function workedOsmo(){
+    if(!O.checked)return;
+    const psi=(-2.48*O.c0).toFixed(2);
+    $("o_work").innerHTML=`<div class="msg"><b>Worked solution</b><br>
+      % change = (final mass − initial mass) ÷ initial mass × 100.<br>
+      Cylinders in weak solutions <b>gain</b> mass: water enters the cells by osmosis because the solution has a <b>higher water potential</b> (less negative) than the cell sap.<br>
+      Cylinders in strong solutions <b>lose</b> mass: water leaves the cells, because the solution has a lower water potential, and the cells become flaccid.<br>
+      Where the line crosses 0 % there is no net movement of water: the solution and the cell sap have the <b>same water potential</b> (isotonic). Here that was about <b>${O.c0.toFixed(2)} mol/L</b>.<br>
+      Solute potential of that solution at 25 °C: ψs = −cRT ≈ −${(O.c0).toFixed(2)} × 0.00831 × 298 ≈ <b>${psi} MPa</b>, which equals the water potential of the potato cells (ψ = ψs + ψp, with ψp ≈ 0 when the cells are not turgid).</div>`;
+  }
+  $("o_check").onclick=checkOsmo;$("o_reveal").onclick=workedOsmo;
+  function initOsmo(){newOsmo();$("o_fb").innerHTML="";$("o_reveal").disabled=true;$("o_ans").value="";$("o_why").value="";$("o_clock").textContent="0:00";$("o_bal").textContent="0.00 g";$("o_len").value="3";osay("Welcome! Cut the potato cylinders to begin.");renderOsmo();buildOT();oUI();}
+  $("o_restart").onclick=()=>{if(O.busy)return;initOsmo();};
+  quiz("o_quiz",[
+    {q:"Why are all the potato cylinders cut to the same length and diameter?",o:["So they all look neat","To keep the surface area and volume the same, making it a fair test","So they fit in the beakers","To stop osmosis"],a:1,e:"Equal size means the same surface area and similar starting mass, so differences come from the solution only (a controlled variable)."},
+    {q:"A cylinder in 0.0 mol/L sucrose (distilled water) gains mass. Why?",o:["Sucrose enters the cells","Water enters the cells by osmosis down a water potential gradient","The cell wall stretches and absorbs salt","Water evaporates from the cylinder"],a:1,e:"Distilled water has the highest water potential, so water moves into the cells, which have a lower water potential."},
+    {q:"Why must the cylinders be blotted dry before the final weighing?",o:["To cool them","To remove surface water that would make the mass too high","To stop osmosis","To kill the cells"],a:1,e:"Water on the outside is not inside the cells. If it is left, the final mass is too high and the result is inaccurate."}
+  ]);
+
+  initFood(); initOsmo();
+  window.__bio={F:()=>F,O:()=>O};
+})();
+</script>
+</body>
+</html>

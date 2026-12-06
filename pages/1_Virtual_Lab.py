@@ -6,23 +6,44 @@ import streamlit.components.v1 as components
 
 import auth
 
-st.set_page_config(page_title="Nura Scholar Virtual Lab", layout="wide")
+st.set_page_config(page_title="Nua Scholar Virtual Lab", layout="wide")
 
 # The labs folder sits next to app.py (one level above this pages/ folder)
 LABS_DIR = Path(__file__).resolve().parent.parent / "labs"
 
+SEC = {"secondary", "university"}
+UNI = {"university"}
+
 LABS = {
-    "🧪 Titration (Chemistry)": {
-        "file": "titration.html",
-        "height": 1750,
+    "🌿 Biology: Food Tests & Osmosis": {
+        "file": "biology.html", "height": 1900, "levels": SEC,
+        "aim": "Identify nutrients with food tests and find the isotonic point of potato tissue.",
+        "skills": "Benedict's, iodine and biuret tests, water bath safety, osmosis, graph reading.",
+    },
+    "🧪 Chemistry: Titration": {
+        "file": "titration.html", "height": 1750, "levels": SEC,
         "aim": "Find the unknown concentration of an acid by titrating it against standard NaOH.",
         "skills": "Burette reading, rough and accurate titres, concordant results, mole calculations.",
     },
-    "⚡ Electric Circuits (Physics)": {
-        "file": "circuits.html",
-        "height": 1500,
+    "⚡ Physics: Electric Circuits": {
+        "file": "circuits.html", "height": 1500, "levels": SEC,
         "aim": "Measure current and voltage, discover Ohm's law, and compare series and parallel circuits.",
         "skills": "Ammeter and voltmeter use, V-I graphs, gradient as resistance, total resistance.",
+    },
+    "🧬 Biochemistry: Protein Assay & Enzyme Kinetics": {
+        "file": "biochemistry.html", "height": 2000, "levels": UNI,
+        "aim": "Build a standard curve, measure an unknown protein, and find Km and Vmax.",
+        "skills": "Micropipetting, spectrophotometry, Beer-Lambert law, Michaelis-Menten plots.",
+    },
+    "🫀 Physiology: Muscle, Blood Pressure & Spirometry": {
+        "file": "physiology.html", "height": 2000, "levels": UNI,
+        "aim": "Record muscle twitches and tetanus, measure blood pressure, and read lung volumes.",
+        "skills": "Stimulators and kymographs, sphygmomanometry, spirometry, interpreting traces.",
+    },
+    "🦠 Microbiology: Streaking, Gram Stain & Sensitivity": {
+        "file": "microbiology.html", "height": 2000, "levels": UNI,
+        "aim": "Use aseptic technique, Gram stain and identify bacteria, and test antibiotic sensitivity.",
+        "skills": "Flame sterilisation, streak plates, microscopy, Kirby-Bauer zone measurement.",
     },
 }
 
@@ -57,8 +78,20 @@ st.caption(
     "Mistakes here cost nothing."
 )
 
-choice = st.selectbox("Choose an experiment", list(LABS.keys()))
-lab = LABS[choice]
+available = {
+    name: lab for name, lab in LABS.items()
+    if user["level"] in lab["levels"] and (LABS_DIR / lab["file"]).exists()
+}
+if not available:
+    st.info("No labs are available for your level yet. Please check back soon.")
+    st.stop()
+if user["level"] == "university" and any(
+    not (LABS_DIR / l["file"]).exists() for l in LABS.values() if user["level"] in l["levels"]
+):
+    st.caption("More university labs are on the way.")
+
+choice = st.selectbox("Choose an experiment", list(available.keys()))
+lab = available[choice]
 
 col1, col2 = st.columns(2)
 col1.info(f"**Aim:** {lab['aim']}")

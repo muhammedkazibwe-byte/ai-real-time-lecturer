@@ -1,4 +1,4 @@
-"""Nura Scholar: login, sign-up and access rules (Supabase Auth).
+"""Nua Scholar: login, sign-up and access rules (Supabase Auth).
 
 Used by app.py and by every page in pages/.
 Secrets needed (Streamlit Cloud -> Manage app -> Settings -> Secrets):
@@ -23,6 +23,12 @@ def _cfg(name):
     except Exception:
         value = ""
     return value or os.getenv(name, "")
+
+
+def _pw(password):
+    """Let students use any password length. Supabase itself needs 6+ characters,
+    so very short passwords get a fixed invisible suffix (the same one every time)."""
+    return password if len(password) >= 6 else password + "_nua_pad"
 
 
 def _client():
@@ -83,7 +89,7 @@ def _login_form(sb):
             return
         try:
             res = sb.auth.sign_in_with_password(
-                {"email": email.strip(), "password": password}
+                {"email": email.strip(), "password": _pw(password)}
             )
             _finish_login(sb, res.user)
             st.rerun()
@@ -105,20 +111,20 @@ def _signup_form(sb):
             horizontal=False,
         )
         email = st.text_input("Email (parents can use theirs for young learners)")
-        password = st.text_input("Password (at least 6 characters)", type="password")
+        password = st.text_input("Password", type="password")
         go = st.form_submit_button(
             "Create my account", use_container_width=True, type="primary"
         )
     st.caption("🧪 The Virtual Lab is for secondary and university students.")
     if go:
-        if not name.strip() or not email.strip() or len(password) < 6:
-            st.error("Fill in your name and email, and use a password of 6+ characters.")
+        if not name.strip() or not email.strip() or not password:
+            st.error("Please fill in your name, email and a password.")
             return
         try:
             res = sb.auth.sign_up(
                 {
                     "email": email.strip(),
-                    "password": password,
+                    "password": _pw(password),
                     "options": {"data": {"full_name": name.strip(), "level": level}},
                 }
             )
@@ -141,7 +147,7 @@ def require_login():
     sb = _client()
     _, mid, _ = st.columns([1, 2, 1])
     with mid:
-        st.markdown("## 🎓 Nura Scholar")
+        st.markdown("## 🎓 Nua Scholar")
         st.caption("Your AI lecturer. Log in or create an account to start learning.")
         if sb is None:
             st.error(

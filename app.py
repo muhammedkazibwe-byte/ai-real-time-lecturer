@@ -51,7 +51,7 @@ INDEX_FILE = "./chroma_db/indexed_files.json"
 google_drive_link = "https://drive.google.com/drive/folders/1FQfoI42BOoOsUHWbhYk2BwygHig0ur-R?usp=sharing"
 
 st.set_page_config(
-    page_title="Nura Scholar", layout="wide", initial_sidebar_state="expanded"
+    page_title="Nua Scholar", layout="wide", initial_sidebar_state="expanded"
 )
 
 # Elegant, highly legible premium light-mode styling to fix the dark UI issue
@@ -113,21 +113,30 @@ st.markdown(
 
 
 # --- PDF GENERATION HELPERS ---
+def _safe_para(line, style):
+    """Build a PDF paragraph from AI text without ever crashing on stray <br>, <, & or **."""
+    line = re.sub(r"<br\s*/?>", " ", str(line), flags=re.I)
+    esc = line.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    esc = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", esc)
+    esc = re.sub(r"^\s*#+\s*(.*)$", r"<b>\1</b>", esc)
+    try:
+        return Paragraph(esc, style)
+    except Exception:
+        return Paragraph(re.sub(r"<[^>]+>", "", esc), style)
+
+
 def generate_pdf(content, filename):
     """Standard PDF generator for transcripts (Text only)"""
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=letter)
     styles = getSampleStyleSheet()
     story = []
-    story.append(Paragraph("Nura Scholar | Nura Learning Corner", styles["Title"]))
+    story.append(Paragraph("Nua Scholar", styles["Title"]))
     story.append(Spacer(1, 12))
-
-    content = re.sub(r"\*\*(.*?)\*\*", r"<b>\1</b>", content)
-    content = re.sub(r"#+\s*(.*)", r"<b>\1</b>", content)
 
     for line in content.split("\n"):
         if line.strip():
-            story.append(Paragraph(line.replace("\n", "<br/>"), styles["Normal"]))
+            story.append(_safe_para(line, styles["Normal"]))
             story.append(Spacer(1, 6))
     doc.build(story)
     buffer.seek(0)
@@ -144,20 +153,16 @@ def generate_pdf_from_messages(messages, course_name):
     title = (
         f"Lecture Discussion: {course_name}" if course_name else "Lecture Discussion"
     )
-    story.append(Paragraph(title, styles["Title"]))
+    story.append(_safe_para(title, styles["Title"]))
     story.append(Spacer(1, 12))
 
     for msg in messages:
         role = "Professor" if msg["role"] == "assistant" else "Student"
         story.append(Paragraph(f"<b>{role}:</b>", styles["Heading3"]))
 
-        text = msg["content"]
-        text = re.sub(r"\*\*(.*?)\*\*", r"<b>\1</b>", text)
-        text = re.sub(r"#+\s*(.*)", r"<b>\1</b>", text)
-
-        for line in text.split("\n"):
+        for line in msg["content"].split("\n"):
             if line.strip():
-                story.append(Paragraph(line.replace("\n", "<br/>"), styles["Normal"]))
+                story.append(_safe_para(line, styles["Normal"]))
                 story.append(Spacer(1, 4))
 
         if msg.get("image_url"):
@@ -166,7 +171,7 @@ def generate_pdf_from_messages(messages, course_name):
                 if url.startswith("//"):
                     url = "https:" + url
 
-                headers = {"User-Agent": "NuraScholar/1.0 (educational-tool)"}
+                headers = {"User-Agent": "NuaScholar/1.0 (educational-tool)"}
                 img_response = requests.get(url, headers=headers, timeout=10)
 
                 if img_response.status_code == 200:
@@ -190,8 +195,8 @@ def generate_pdf_from_messages(messages, course_name):
 
                     if msg.get("image_caption"):
                         story.append(
-                            Paragraph(
-                                f"<font size=8><i>Fig: {msg['image_caption']}</i></font>",
+                            _safe_para(
+                                f"Fig: {msg['image_caption']}",
                                 styles["Normal"],
                             )
                         )
@@ -393,7 +398,7 @@ st.session_state.vectorstore = _vs
 st.session_state.sources_list = _sources
 st.session_state.kb_loaded = bool(_vs)
 
-st.title("🎓 Nura Scholar")
+st.title("🎓 Nua Scholar")
 
 # --- SIDEBAR ---
 with st.sidebar:
@@ -648,13 +653,17 @@ with classroom_tabs[0]:
                 st.image(msg["image_url"], caption=msg.get("image_caption", ""))
 
     if st.session_state.messages:
-        pdf_bytes = generate_pdf_from_messages(st.session_state.messages, course)
-        st.download_button(
-            "📥 Download Full Lecture Discussion (PDF)",
-            pdf_bytes,
-            "NuraScholar_Lecture_Discussion.pdf",
-            "application/pdf",
-        )
+        try:
+            pdf_bytes = generate_pdf_from_messages(st.session_state.messages, course)
+        except Exception:
+            pdf_bytes = None
+        if pdf_bytes:
+            st.download_button(
+                "📥 Download Full Lecture Discussion (PDF)",
+                pdf_bytes,
+                "NuaScholar_Lecture_Discussion.pdf",
+                "application/pdf",
+            )
 
     prompt = st.chat_input("Ask your professor...")
     if audio_input and audio_input.get("id") != st.session_state.get(
@@ -762,7 +771,7 @@ Textbook Context:
                         with st.spinner(f"🔍 Searching library for: {search_query}..."):
                             wiki_url = "https://en.wikipedia.org/w/api.php"
                             headers = {
-                                "User-Agent": "NuraScholar/1.0 (educational-tool)"
+                                "User-Agent": "NuaScholar/1.0 (educational-tool)"
                             }
 
                             # Try original full-resolution image first
