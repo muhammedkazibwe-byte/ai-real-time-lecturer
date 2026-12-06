@@ -91,6 +91,11 @@ LABS = {
         "aim": "Choose your own apparatus and samples on a 3D bench: food tests, enzymes and osmosis.",
         "skills": "Benedict's, iodine, biuret and ethanol tests, enzyme temperature effects, osmosis in potato.",
     },
+    "Biology: Frog and Rat Dissection (3D)": {
+        "file": "dissection.html", "height": 1100, "levels": SEC,
+        "aim": "Dissect a frog or a rat on screen, layer by layer, and identify each organ and its job.",
+        "skills": "Pinning, incision, opening the body wall, organ positions and functions, comparing two animals.",
+    },
     "Biochemistry: Protein Assay & Enzyme Kinetics": {
         "file": "biochemistry.html", "height": 2000, "levels": UNI,
         "aim": "Build a standard curve, measure an unknown protein, and find Km and Vmax.",
