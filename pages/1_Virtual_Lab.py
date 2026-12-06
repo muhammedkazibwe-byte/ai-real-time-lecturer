@@ -46,6 +46,16 @@ LABS = {
         "aim": "Balance a metre rule on a knife edge to find the mass of an unknown parcel.",
         "skills": "Moments, balancing, distances from the pivot, averaging repeated results.",
     },
+    "Physics: Density and Upthrust (guided)": {
+        "file": "density.html", "height": 1500, "levels": SEC,
+        "aim": "Find the density of metal blocks by weighing them in air and in water.",
+        "skills": "Newton meter reading, upthrust, relative density, repeating with other materials.",
+    },
+    "Physics: Reflection of Light (guided)": {
+        "file": "reflection.html", "height": 1500, "levels": SEC,
+        "aim": "Show that the angle of incidence equals the angle of reflection at a plane mirror.",
+        "skills": "The normal, measuring angles correctly, repeating readings, straight-line graph.",
+    },
     "Biochemistry: Protein Assay & Enzyme Kinetics": {
         "file": "biochemistry.html", "height": 2000, "levels": UNI,
         "aim": "Build a standard curve, measure an unknown protein, and find Km and Vmax.",
