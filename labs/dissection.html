@@ -1,0 +1,69 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+:root{--ink:#14303A;--teal:#1F7A74;--cream:#FAF6EE;--sand:#F1ECDF;--line:#E2DACB}*{box-sizing:border-box}
+body{margin:0;padding:12px;background:var(--cream);color:var(--ink);font:14px/1.45 Inter,Segoe UI,Arial,sans-serif}h2{font:600 1.2rem Poppins,Inter,sans-serif;margin:0 0 4px}.sm{font-size:.82rem;color:#5B6F76}
+#wrap{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#cfdfe3;touch-action:none}canvas{display:block;width:100%}
+#hud{position:absolute;left:10px;top:10px;max-width:340px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:.85rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px}.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px}.card h3{margin:0 0 6px;font:600 .95rem Poppins,Inter,sans-serif}
+button{font:600 .82rem Inter,sans-serif;border-radius:8px;border:1px solid var(--teal);background:#fff;color:var(--teal);padding:6px 10px;cursor:pointer;margin:3px 3px 0 0}button.on{background:var(--teal);color:#fff}button:disabled{opacity:.4;cursor:default}
+select{font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:8px}.who{display:inline-block;background:var(--teal);color:#fff;border-radius:20px;padding:1px 10px;font-size:.72rem;font-weight:600}
+</style></head><body>
+<h2>Biology Dry Lab: dissection bench</h2>
+<p class="sm">A virtual dissection: no animal is harmed, and you can repeat it as often as you like. Follow your teacher's steps, then click any organ to identify it. Drag to rotate, scroll or pinch to zoom.</p>
+<div id="wrap"><canvas id="c"></canvas><div id="hud"></div></div>
+<div class="grid"><div class="card"><span class="who">Your teacher</span> <span class="sm" id="stn"></span><h3 id="stt"></h3><p id="stx"></p><button id="stb" onclick="doStep()"></button><p class="sm" id="stw"></p></div>
+<div class="card"><h3>Specimen</h3><select id="sp" onchange="build(this.value)"><option value="frog">Frog</option><option value="rat">Rat</option></select><button onclick="build(sp.value)">Start again</button><h3 style="margin-top:10px">Organs</h3><div id="ol"></div></div>
+<div class="card"><h3>Selected organ</h3><div id="info" class="sm">Open the specimen, then click an organ or choose it from the list.</div><p><button id="rm" onclick="toggleOrgan()" disabled>Lift organ out</button><button onclick="restore()">Put all organs back</button></p></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)},cv=$('c'),W=cv.parentNode.clientWidth||800,H=Math.min(540,Math.max(340,W*.6));
+var R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(W,H,false);cv.style.height=H+'px';
+var S=new THREE.Scene();S.background=new THREE.Color(0xcfdfe3);var C=new THREE.PerspectiveCamera(45,W/H,.1,60);
+S.add(new THREE.HemisphereLight(0xffffff,0x7f9ca1,.62));var dl=new THREE.DirectionalLight(0xffffff,.5);dl.position.set(2,6,3);S.add(dl);
+var tray=new THREE.Mesh(new THREE.BoxGeometry(9,.2,5),new THREE.MeshStandardMaterial({color:0x2f6b73,roughness:.9}));tray.position.y=-.35;S.add(tray);
+var G=null,step=0,sel=null,prog={skin:0,mus:0,tgt:{skin:0,mus:0}},ORG=[];
+var SPEC={
+frog:{sx:1.5,sy:.38,sz:.78,skin:0x8fb04f,hx:-1.75,tail:0,
+ organs:[['Heart',-.7,0,.13,0xc0302f,'sph','Pumps blood. A frog heart has three chambers: two atria and one ventricle.'],['Lung (left)',-.45,.3,.17,0xe8a0a8,'sph','A simple air sac. Frogs also breathe through their moist skin.'],['Lung (right)',-.45,-.3,.17,0xe8a0a8,'sph','A simple air sac. Frogs also breathe through their moist skin.'],['Liver',-.12,0,.34,0x7a3b22,'liv','The largest organ. Makes bile, stores glycogen and removes toxins.'],['Stomach',.25,.3,.2,0xe9b3a8,'ell','Digests food with acid and the enzyme pepsin.'],['Gall bladder',.05,-.12,.07,0x4f9a3a,'sph','Stores bile made by the liver.'],['Small intestine',.62,-.05,.28,0xe9b7a0,'coil','Digests food and absorbs nutrients into the blood.'],['Large intestine',1.05,0,.16,0xc98f7a,'ell','Absorbs water and leads to the cloaca.'],['Fat body (left)',.85,.34,.1,0xf2c14e,'ell','Stores energy for hibernation and breeding.'],['Fat body (right)',.85,-.34,.1,0xf2c14e,'ell','Stores energy for hibernation and breeding.'],['Kidney (left)',.95,.17,.09,0x8a2f2f,'ell','Filters the blood and makes urine.'],['Kidney (right)',.95,-.17,.09,0x8a2f2f,'ell','Filters the blood and makes urine.']]},
+rat:{sx:2.1,sy:.45,sz:.72,skin:0xb39c80,hx:-2.35,tail:1,
+ organs:[['Heart',-.95,0,.17,0xc0302f,'sph','Four chambers: two atria and two ventricles, giving separate oxygenated and deoxygenated blood.'],['Lung (left)',-.8,.36,.24,0xe8a0a8,'ell','Spongy lung with many alveoli for gas exchange. The rat has a diaphragm to help breathing.'],['Lung (right)',-.8,-.36,.24,0xe8a0a8,'ell','Spongy lung with many alveoli for gas exchange.'],['Liver',-.35,0,.42,0x7a3b22,'liv','Large, with several lobes. Makes bile, stores glycogen and removes toxins.'],['Stomach',.08,.3,.24,0xe9b3a8,'ell','Digests protein with acid and pepsin.'],['Spleen',.12,.6,.09,0x7a2030,'ell','Filters old blood cells and helps immunity.'],['Small intestine',.62,.0,.34,0xe9b7a0,'coil','Long and coiled, for digestion and absorption.'],['Caecum',1.0,-.35,.2,0xeadcc0,'ell','A large pouch where bacteria break down plant material.'],['Large intestine',1.3,.1,.16,0xc98f7a,'ell','Absorbs water and forms faeces.'],['Kidney (left)',.8,.22,.1,0x8a2f2f,'ell','Filters blood and makes urine.'],['Kidney (right)',.8,-.22,.1,0x8a2f2f,'ell','Filters blood and makes urine.'],['Bladder',1.6,0,.1,0xf1e3c8,'sph','Stores urine before it leaves the body.']]}};
+function mat(c,o){return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7,side:THREE.DoubleSide},o||{}))}
+function limb(a,b,r,c){var d=new THREE.Vector3().subVectors(b,a),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.8,d.length(),10),mat(c));m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());return m}
+function layer(sx,sy,sz,c,sc){var q=new THREE.SphereGeometry(1,32,12,0,Math.PI,0,Math.PI/2),a=new THREE.Mesh(q,mat(c)),b=new THREE.Mesh(q,mat(c));b.rotation.y=Math.PI;[a,b].forEach(function(m){m.scale.set(sx*sc,sy*sc,sz*sc)});return[a,b]}
+function build(k){if(G)S.remove(G);G=new THREE.Group();S.add(G);var P=SPEC[k];ORG=[];sel=null;step=0;prog={skin:0,mus:0,tgt:{skin:0,mus:0}};
+var fl=new THREE.Mesh(new THREE.SphereGeometry(1,32,12,0,2*Math.PI,Math.PI/2,Math.PI/2),mat(0xd9a7a0));fl.scale.set(P.sx*.98,P.sy*.9,P.sz*.98);G.add(fl);
+var hd=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),mat(P.skin));hd.scale.set(k=='frog'?.75:.8,.3,k=='frog'?.7:.45);hd.position.set(P.hx,.05,0);G.add(hd);
+[.28,-.28].forEach(function(z){var e=new THREE.Mesh(new THREE.SphereGeometry(.1,12,10),mat(0x222222));e.position.set(P.hx-.2,.28,z*(k=='frog'?1.1:.8));G.add(e)});
+if(k=='rat'){[.25,-.25].forEach(function(z){var e=new THREE.Mesh(new THREE.CircleGeometry(.2,16),mat(0xe8b4b4));e.rotation.x=-Math.PI/2;e.position.set(P.hx+.45,.18,z*2.1);G.add(e)});var t=limb(new THREE.Vector3(P.sx,0,0),new THREE.Vector3(P.sx+2.2,0,.4),.07,0xe8b4b4);G.add(t)}
+var L=k=='frog'?[[-.9,.6,-1.5,1.7],[-.9,-.6,-1.5,-1.7],[1.1,.5,2.1,1.9],[1.1,-.5,2.1,-1.9]]:[[-1.3,.5,-1.7,1.4],[-1.3,-.5,-1.7,-1.4],[1.3,.55,1.8,1.5],[1.3,-.55,1.8,-1.5]];
+L.forEach(function(l){G.add(limb(new THREE.Vector3(l[0],0,l[1]),new THREE.Vector3(l[2],0,l[3]),.1,P.skin))});
+G.userData.pins=[];L.forEach(function(l){var p=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.45,8),mat(0xdddddd));p.position.set(l[2],.1,l[3]);var h=new THREE.Mesh(new THREE.SphereGeometry(.07,8,8),mat(0xe9a23b));h.position.y=.25;p.add(h);p.visible=false;G.add(p);G.userData.pins.push(p)});
+P.organs.forEach(function(o,i){var g=new THREE.Group();g.userData.o=i;var c=o[4],r=o[3],t=o[5];function add(m,x,y,z){m.position.set(x,y,z);m.userData.o=i;g.add(m)}
+ if(t=='sph')add(new THREE.Mesh(new THREE.SphereGeometry(r,16,12),mat(c)),0,0,0);
+ else if(t=='ell'){var m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),mat(c));m.scale.set(1.5,.8,1);add(m,0,0,0)}
+ else if(t=='liv'){[-1,0,1].forEach(function(j){var m=new THREE.Mesh(new THREE.SphereGeometry(r*.5,16,12),mat(c));m.scale.set(1.1,.7,1);add(m,0,0,j*r*.75)})}
+ else{for(var j=0;j<7;j++){var m=new THREE.Mesh(new THREE.TorusGeometry(r*.35,r*.12,8,16),mat(c));m.rotation.x=Math.PI/2;add(m,Math.cos(j*1.1)*r*.6,0,(j-3)*r*.28)}}
+ g.position.set(o[1],.14,o[2]);g.userData.base=g.position.clone();G.add(g);ORG.push(g)});
+var m=layer(P.sx,P.sy,P.sz,0xd98a8a,.95),s=layer(P.sx,P.sy,P.sz,P.skin,1.0);m.concat(s).forEach(function(x){G.add(x)});G.userData.mus=m;G.userData.skin=s;G.userData.P=P;
+$('ol').innerHTML='';P.organs.forEach(function(o,i){var b=document.createElement('button');b.textContent=o[0];b.onclick=function(){pick(i)};b.id='ob'+i;$('ol').appendChild(b)});
+$('info').textContent='Open the specimen, then click an organ or choose it from the list.';$('rm').disabled=true;showStep()}
+var STEPS=[['Pin the specimen','Lay the animal on its back (ventral side up) in the dissection tray, and pin out its limbs. This keeps it still and the body wall flat.','Pin the limbs','Pins stop the animal moving while you cut.',function(){G.userData.pins.forEach(function(p){p.visible=true})}],
+['Make the incision','Use the scalpel to cut along the midline of the skin, from the lower belly up towards the chest. Cut shallowly so you do not damage the organs under the skin.','Cut the skin with the scalpel','A shallow cut keeps the organs undamaged.',function(){prog.tgt.skin=1}],
+['Open the muscle wall','Lift the muscle layer with forceps and fold it to each side. Pin it back. You now have a clear view of the organs in their natural positions.','Fold back the muscle layer','Do not remove any organ before you have seen it in place.',function(){prog.tgt.mus=1}],
+['Identify the organs','Click each organ, or pick it from the list, to see its name and job. Use "Lift organ out" to see the ones underneath, such as the kidneys.','Done: I am ready to explore','Learn the position of each organ first: it is what examiners ask for.',function(){}]];
+function showStep(){var s=STEPS[Math.min(step,3)];$('stn').textContent='Step '+(Math.min(step,3)+1)+' of 4';$('stt').textContent=s[0];$('stx').textContent=s[1];$('stb').textContent=step>3?'Finished':s[2];$('stw').innerHTML='<b>Why:</b> '+s[3];$('stb').disabled=step>3;$('hud').innerHTML='<b>'+SPEC[$('sp').value==='rat'?'rat':'frog']&&''+($('sp').value=='rat'?'Rat':'Frog')+'</b> · '+(step<3?'closed':'open')+'<br>'+(sel!==null?G.userData.P.organs[sel][0]:'click an organ')}
+function doStep(){if(step>3)return;STEPS[step][4]();step++;showStep()}
+function pick(i){if(step<3){$('info').innerHTML='Follow the teacher steps first: the organ is still hidden.';return}sel=i;var o=G.userData.P.organs[i];$('info').innerHTML='<b>'+o[0]+'</b><br>'+o[6];$('rm').disabled=false;$('rm').textContent=ORG[i].userData.out?'Put organ back':'Lift organ out';
+ ORG.forEach(function(g,j){g.children.forEach(function(m){m.material.emissive=new THREE.Color(j==i?0x333300:0x000000)})});[].forEach.call($('ol').children,function(b,j){b.className=j==i?'on':''});showStep()}
+function toggleOrgan(){if(sel===null)return;var g=ORG[sel];g.userData.out=!g.userData.out;$('rm').textContent=g.userData.out?'Put organ back':'Lift organ out'}
+function restore(){ORG.forEach(function(g){g.userData.out=false});$('rm').textContent='Lift organ out'}
+var sph={a:.4,e:1.0,d:7},last=performance.now();
+function loop(n){var dt=Math.min((n-last)/1000,.05);last=n;if(G){['skin','mus'].forEach(function(k){prog[k]+=(prog.tgt[k]-prog[k])*Math.min(1,dt*3);var p=prog[k],P=G.userData.P,h=G.userData[k];h[0].position.z=p*P.sz*1.15;h[1].position.z=-p*P.sz*1.15;h[0].scale.y=h[1].scale.y=P.sy*(k=='skin'?1:.95)*(1-.75*p);h[0].rotation.x=-p*.35;h[1].rotation.x=-p*.35+0});
+ ORG.forEach(function(g){var b=g.userData.base,ty=g.userData.out?1.3:0;g.position.y+=(b.y+ty-g.position.y)*Math.min(1,dt*5)});}
+ var cx=Math.cos(sph.e);C.position.set(sph.d*cx*Math.sin(sph.a),sph.d*Math.sin(sph.e),sph.d*cx*Math.cos(sph.a));C.lookAt(0,0,0);R.render(S,C);requestAnimationFrame(loop)}
+var dn=false,mv=0,lx,ly,pd={},ray=new THREE.Raycaster(),mp=new THREE.Vector2();
+cv.addEventListener('pointerdown',function(e){pd[e.pointerId]=[e.clientX,e.clientY];dn=true;mv=0;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointerup',function(e){delete pd[e.pointerId];dn=false;if(mv<6&&G&&step>=3){var r=cv.getBoundingClientRect();mp.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mp,C);var hs=ray.intersectObjects(ORG,true);if(hs.length&&hs[0].object.userData.o!==undefined)pick(hs[0].object.userData.o)}});
+cv.addEventListener('pointermove',function(e){var ids=Object.keys(pd);if(ids.length==2&&pd[e.pointerId]){var o=ids.filter(function(i){return i!=e.pointerId})[0],a=pd[o],b=pd[e.pointerId],d0=Math.hypot(a[0]-b[0],a[1]-b[1]);pd[e.pointerId]=[e.clientX,e.clientY];b=pd[e.pointerId];sph.d=Math.max(3.5,Math.min(11,sph.d*d0/Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))));return}if(!dn)return;mv+=Math.abs(e.clientX-lx)+Math.abs(e.clientY-ly);sph.a-=(e.clientX-lx)*.008;sph.e=Math.max(.15,Math.min(1.5,sph.e+(e.clientY-ly)*.008));lx=e.clientX;ly=e.clientY});
+cv.addEventListener('wheel',function(e){e.preventDefault();sph.d=Math.max(3.5,Math.min(11,sph.d+e.deltaY*.006))},{passive:false});
+build('frog');requestAnimationFrame(loop);
+</script></body></html>
