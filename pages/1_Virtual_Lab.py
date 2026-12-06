@@ -56,6 +56,11 @@ LABS = {
         "aim": "Show that the angle of incidence equals the angle of reflection at a plane mirror.",
         "skills": "The normal, measuring angles correctly, repeating readings, straight-line graph.",
     },
+    "Dry Lab: Physics (3D open bench)": {
+        "file": "dry_physics.html", "height": 1050, "levels": SEC,
+        "aim": "Experiment freely on a 3D bench with a pendulum and a spring. Change length, mass and gravity.",
+        "skills": "Testing predictions, controlling variables, comparing measured values with formulae.",
+    },
     "Biochemistry: Protein Assay & Enzyme Kinetics": {
         "file": "biochemistry.html", "height": 2000, "levels": UNI,
         "aim": "Build a standard curve, measure an unknown protein, and find Km and Vmax.",
