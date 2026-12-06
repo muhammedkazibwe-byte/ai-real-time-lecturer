@@ -111,6 +111,21 @@ LABS = {
         "aim": "Observe, label and classify a leaf, flower, grasshopper and tilapia, and state their adaptations.",
         "skills": "Observation, labelled biological drawing, adaptations, classification, magnification.",
     },
+    "A-level Chemistry: Titration of Iron(II) with Manganate(VII) (guided)": {
+        "file": "redox.html", "height": 1500, "levels": SEC,
+        "aim": "Find the percentage purity of iron(II) sulphate by redox titration with potassium manganate(VII).",
+        "skills": "Redox ratios, rough and accurate titres, concordant results, mole calculations, percentage purity.",
+    },
+    "A-level Chemistry: Qualitative Analysis of a Salt Mixture (guided)": {
+        "file": "qualitative_mix.html", "height": 1900, "levels": SEC,
+        "aim": "Identify two cations and two anions in a mixture, including transition metal ions.",
+        "skills": "Precipitates and excess reagent, sodium carbonate extract, anion tests, test-observation-inference.",
+    },
+    "A-level Chemistry: Organic Qualitative Analysis (guided)": {
+        "file": "qualitative_organic.html", "height": 1900, "levels": SEC,
+        "aim": "Identify the functional group of an unknown organic compound with bench tests.",
+        "skills": "2,4-DNPH, Tollens', Fehling's, FeCl3, bromine water, sodium carbonate, dichromate.",
+    },
     "Biochemistry: Protein Assay & Enzyme Kinetics": {
         "file": "biochemistry.html", "height": 2000, "levels": UNI,
         "aim": "Build a standard curve, measure an unknown protein, and find Km and Vmax.",
@@ -204,3 +219,4 @@ with st.expander(":material/lightbulb: Ask the Professor about this experiment")
         f"for example: *Explain the theory behind the {choice.split(':')[1].strip()} experiment "
         "and the common mistakes students make.*"
     )
+
