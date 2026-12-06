@@ -223,16 +223,42 @@ def generate_pdf_from_messages(messages, course_name):
 
 
 # --- GROQ LLM CLIENT (drop-in wrapper; keeps .invoke() interface used throughout app) ---
+def _clip(text, n):
+    text = str(text)
+    return text if len(text) <= n else text[:n] + " ...[shortened]"
+
+
 class ChatGoogleGenerativeAI:
-    """Groq-backed LLM. Keeps this class name to avoid changing every call site."""
+    """Groq-backed LLM. Keeps this class name to avoid changing every call site.
+    Groq's free tier allows about 8,000 tokens per minute, so requests are kept small."""
+
     def __init__(self, model, google_api_key):
-        self._llm = _GroqLLM(model=GROQ_MODEL, api_key=google_api_key)
+        self._llm = _GroqLLM(
+            model=GROQ_MODEL, api_key=google_api_key, max_tokens=2500
+        )
+
+    def _shrink(self, messages, system_chars, other_chars):
+        out = []
+        for idx, m in enumerate(messages):
+            limit = system_chars if idx == 0 else other_chars
+            out.append(type(m)(content=_clip(m.content, limit)))
+        return out
 
     def invoke(self, input_data):
         if isinstance(input_data, str):
-            result = self._llm.invoke([HumanMessage(content=input_data)])
+            msgs = [HumanMessage(content=_clip(input_data, 9000))]
         else:
-            result = self._llm.invoke(input_data)
+            msgs = self._shrink(list(input_data), 9000, 1200)
+        try:
+            result = self._llm.invoke(msgs)
+        except Exception as e:
+            err = str(e)
+            if "413" in err or "too large" in err.lower() or "tokens per minute" in err.lower():
+                # one smaller retry: shorter context and only the latest message
+                small = self._shrink([msgs[0]] + msgs[-1:] if len(msgs) > 1 else msgs, 4500, 800)
+                result = self._llm.invoke(small)
+            else:
+                raise
 
         class ResponseMock:
             def __init__(self, content):
@@ -721,7 +747,7 @@ with classroom_tabs[0]:
                         for d in docs
                     ]
 
-                curr = curriculum_db.get(course.lower().strip(), "No curriculum found.")
+                curr = _clip(curriculum_db.get(course.lower().strip(), "No curriculum found."), 1500)
 
                 sys_msg = f"""You are a Professor teaching {course} to a {year} student in {semester}.
 Current Focus Topic: {topic}
@@ -750,7 +776,7 @@ Textbook Context:
                     HumanMessage(content=m["content"])
                     if m["role"] == "user"
                     else AIMessage(content=m["content"])
-                    for m in st.session_state.messages[-5:]
+                    for m in st.session_state.messages[-3:]
                 ]
                 raw_answer = llm.invoke(history).content
 
