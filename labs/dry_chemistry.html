@@ -1,0 +1,74 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+:root{--ink:#14303A;--teal:#1F7A74;--cream:#FAF6EE;--sand:#F1ECDF;--line:#E2DACB}*{box-sizing:border-box}
+body{margin:0;padding:12px;background:var(--cream);color:var(--ink);font:14px/1.45 Inter,Segoe UI,Arial,sans-serif}h2{font:600 1.2rem Poppins,Inter,sans-serif;margin:0 0 4px}.sm{font-size:.82rem;color:#5B6F76}
+#wrap{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#dfeaec;touch-action:none}canvas{display:block;width:100%}
+#hud{position:absolute;left:10px;top:10px;background:rgba(255,255,255,.93);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:.84rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px}.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px}.card h3{margin:0 0 6px;font:600 .95rem Poppins,Inter,sans-serif}
+button{font:600 .8rem Inter,sans-serif;border-radius:8px;border:1px solid var(--teal);background:#fff;color:var(--teal);padding:5px 9px;cursor:pointer;margin:3px 3px 0 0}button.on{background:var(--teal);color:#fff}button.dg{border-color:#C0502F;color:#C0502F}
+#obs{min-height:60px;font-size:.88rem}#obs li{margin-bottom:3px}#log{font-size:.82rem;max-height:120px;overflow:auto;color:#5B6F76}
+</style></head><body>
+<h2>Chemistry Dry Lab: the open bench</h2>
+<p class="sm">Free practice. Pick a container, choose reagents from the shelf, heat with the Bunsen burner and watch what happens. Drag to rotate the view, scroll or pinch to zoom. Try the tests you learnt in the guided labs and write down what you see.</p>
+<div id="wrap"><canvas id="c"></canvas><div id="hud"></div></div>
+<div class="grid"><div class="card"><h3>1. Choose apparatus</h3><div id="ap"></div><button id="bn" onclick="bun=!bun;ui()">Bunsen burner: off</button><button class="dg" onclick="emp()">Empty this container</button><p class="sm">The thermometer and the Bunsen burner act on the container you have selected.</p></div>
+<div class="card"><h3>2. Reagent shelf <span class="sm">(each press adds 1 unit, about 1 cm³)</span></h3><div id="sh"></div></div>
+<div class="card"><h3>3. What you can see in <span id="cn"></span></h3><ul id="obs"></ul><h3>Notebook</h3><div id="log"></div></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)},CL=0xeef6f8;
+var RG=[['water','Distilled water'],['CuSO4','Copper(II) sulphate'],['FeSO4','Iron(II) sulphate'],['ZnCl2','Zinc chloride'],['PbNO3','Lead(II) nitrate'],['NaOH','Sodium hydroxide'],['NH3','Aqueous ammonia'],['HCl','Dilute HCl'],['HNO3','Dilute HNO₃'],['BaNO3','Barium nitrate'],['AgNO3','Silver nitrate'],['Thio','Sodium thiosulphate'],['Lime','Limewater'],['UI','Universal indicator'],['Mg','Magnesium strip'],['Zn','Zinc strip'],['Fe','Iron strip'],['Cu','Copper strip'],['Marble','Marble chips'],['Al','Aluminium foil']];
+var NAMES={};RG.forEach(function(r){NAMES[r[0]]=r[1]});
+var SALT={CuSO4:{liq:0x9cc7ee,na:0xa9c9f0,nh:0xa9c9f0,amph:0,nhd:1},FeSO4:{liq:0xcfe6c4,na:0x7fae6a,nh:0x7fae6a,amph:0,nhd:0},ZnCl2:{liq:CL,na:0xf4f4f4,nh:0xf4f4f4,amph:1,nhd:1},PbNO3:{liq:CL,na:0xf4f4f4,nh:0xf4f4f4,amph:1,nhd:0}};
+var CT=[{n:'Test tube 1',c:{},T:25,pr:0},{n:'Test tube 2',c:{},T:25,pr:0},{n:'Test tube 3',c:{},T:25,pr:0},{n:'Beaker',c:{},T:25,pr:0}],sel=0,bun=false,log=[];
+function ev(k){var C=CT[k],c=C.c,n=function(x){return c[x]||0},o=[],liq=CL,ppt=null,bub=0,i;var acid=n('HCl')+n('HNO3'),nNa=Math.max(0,n('NaOH')-acid),nNh=Math.max(0,n('NH3')-Math.max(0,acid-n('NaOH')));
+for(var s in SALT)if(n(s)){liq=SALT[s].liq;break}
+if(Object.keys(c).length==0)return{liq:CL,ppt:null,bub:0,o:['Empty.'],ex:0};
+for(var s in SALT){var u=n(s);if(!u)continue;var d=SALT[s],nm=NAMES[s];
+ if(nNa){if(d.amph&&nNa>2*u+2){ppt=ppt;liq=CL;o.push(nm+' + NaOH in excess: white precipitate forms then dissolves, colourless solution.')}else{ppt=d.na;o.push(nm+' + NaOH: '+(s=='CuSO4'?'pale blue':s=='FeSO4'?'green':'white')+' precipitate'+(nNa>2*u+2?', does not dissolve in excess.':'.'))}}
+ if(nNh){if(d.nhd&&nNh>2*u+2){ppt=null;liq=s=='CuSO4'?0x1f4fb0:CL;o.push(nm+' + ammonia in excess: precipitate dissolves'+(s=='CuSO4'?', deep blue solution.':', colourless solution.'))}else{ppt=d.nh;o.push(nm+' + ammonia: '+(s=='CuSO4'?'pale blue':s=='FeSO4'?'green':'white')+' precipitate'+(nNh>2*u+2?', does not dissolve in excess.':'.'))}}}
+if(n('BaNO3')&&(n('CuSO4')||n('FeSO4'))){ppt=0xffffff;o.push('Barium nitrate + sulphate: white precipitate (barium sulphate).')}
+if(n('AgNO3')&&(n('ZnCl2')||n('HCl'))){ppt=0xffffff;o.push('Silver nitrate + chloride: white precipitate (silver chloride).')}
+['Mg','Zn','Fe'].forEach(function(m,j){if(n(m)&&n('HCl')){var r=[8,4,1.6][j];bub=Math.max(bub,r);o.push(NAMES[m]+' + acid: '+['vigorous','steady','slow'][j]+' bubbles of hydrogen (pops with a lighted splint).')}});
+if(n('Cu')&&n('HCl'))o.push('Copper + acid: no reaction.');
+['Mg','Zn','Fe'].forEach(function(m){if(n(m)&&n('CuSO4'))o.push(NAMES[m]+' + copper(II) sulphate: reddish-brown copper coats the metal, blue fades (displacement).')});
+if(n('Cu')&&n('CuSO4'))o.push('Copper in copper(II) sulphate: no change.');
+if(n('Marble')&&acid){bub=Math.max(bub,5);o.push('Marble + acid: fizzing, carbon dioxide given off.');if(n('Lime')){ppt=0xffffff;o.push('Limewater turns milky: carbon dioxide present.')}}
+if(n('Thio')&&n('HCl')){var cl=C.pr;o.push('Thiosulphate + acid: '+(cl<.15?'clear at first...':'turns cloudy yellow as sulphur forms'+(C.T>40?' (faster when warm).':'.')))}
+var ex=0;if(n('HCl')&&n('NaOH')){ex=Math.min(n('HCl'),n('NaOH'))*1.1;ex=Math.min(ex,14);o.push('Acid + alkali: neutralisation, the mixture warms up by about '+ex.toFixed(1)+' °C.')}
+if(n('UI')){var col=acid>n('NaOH')+n('NH3')?0xe0412f:(n('NaOH')+n('NH3')>acid?0x7a3fa3:0x5aa84b);liq=col;o.push('Indicator colour: '+(acid>n('NaOH')+n('NH3')?'red (acidic).':(n('NaOH')+n('NH3')>acid?'purple (alkaline).':'green (neutral).')))}
+if(n('Al')&&n('NaOH')&&(n('PbNO3')||n('HNO3'))&&C.T>50)o.push('Aluminium + NaOH + nitrate, warmed: ammonia gas, turns damp red litmus blue.');
+if(n('Lime')&&!ppt&&!n('Marble'))o.push('Limewater: clear.');
+if(!o.length)o.push('Just a mixture, no visible change.');return{liq:liq,ppt:ppt,bub:bub,o:o,ex:ex,cloud:(n('Thio')&&n('HCl'))?C.pr:0}}
+var R,S,C,tubes=[],buns,fl,sph={a:.5,e:.28,d:6.2},bubs=[];
+(function(){var cv=$('c'),W=cv.parentNode.clientWidth||800,H=Math.min(520,Math.max(340,W*.58));R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(W,H,false);cv.style.height=H+'px';S=new THREE.Scene();S.background=new THREE.Color(0xdfeaec);C=new THREE.PerspectiveCamera(45,W/H,.1,60);
+S.add(new THREE.HemisphereLight(0xffffff,0x88a0a4,.9));var dl=new THREE.DirectionalLight(0xffffff,.6);dl.position.set(2,5,4);S.add(dl);
+function M(g,c,x,y,z,o){var m=new THREE.Mesh(g,new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6},o||{})));m.position.set(x,y,z);S.add(m);return m}
+M(new THREE.BoxGeometry(7,.2,2.6),0x9c7a52,0,-.1,0);M(new THREE.BoxGeometry(2.6,.08,.7),0x8d6b45,-1.4,.9,-.4);[-2.6,-.2].forEach(function(x){M(new THREE.BoxGeometry(.06,.9,.6),0x8d6b45,x,.45,-.4)});
+var gm={color:0xffffff,transparent:true,opacity:.28,roughness:.1};
+for(var i=0;i<4;i++){var big=i==3,x=big?1.5:-2.2+i*.8,r=big?.42:.2,h=big?.9:1.2,y0=big?0:.9+.04;var g=new THREE.Group();g.position.set(x,y0,big?.2:-.4);S.add(g);
+ var gl=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,24,1,true),new THREE.MeshStandardMaterial(gm));gl.position.y=h/2;g.add(gl);
+ var lq=new THREE.Mesh(new THREE.CylinderGeometry(r*.94,r*.94,1,24),new THREE.MeshStandardMaterial({color:CL,transparent:true,opacity:.85}));g.add(lq);
+ var pp=new THREE.Mesh(new THREE.CylinderGeometry(r*.9,r*.9,1,24),new THREE.MeshStandardMaterial({color:0xffffff}));pp.visible=false;g.add(pp);
+ var hl=new THREE.Mesh(new THREE.TorusGeometry(r*1.15,.015,8,32),new THREE.MeshBasicMaterial({color:0x1F7A74}));hl.rotation.x=Math.PI/2;hl.position.y=h+.02;g.add(hl);
+ tubes.push({g:g,lq:lq,pp:pp,hl:hl,r:r,h:h});}
+buns=M(new THREE.CylinderGeometry(.14,.18,.5,16),0x555e61,0,.25,.5);var ch=M(new THREE.CylinderGeometry(.05,.05,.5,12),0x888f92,0,.75,.5);
+fl=new THREE.Mesh(new THREE.ConeGeometry(.09,.38,12),new THREE.MeshBasicMaterial({color:0x4aa8ff,transparent:true,opacity:.85}));fl.position.set(0,1.2,.5);fl.visible=false;S.add(fl);
+var bg=new THREE.SphereGeometry(.025,8,6),bm=new THREE.MeshBasicMaterial({color:0xffffff});for(i=0;i<60;i++){var b=new THREE.Mesh(bg,bm);b.visible=false;S.add(b);bubs.push({m:b,t:Math.random(),k:0})}})();
+function paint(){tubes.forEach(function(t,k){var e=ev(k),C0=CT[k],tot=0,p;for(p in C0.c)if(!/^(Mg|Zn|Fe|Cu|Marble|Al)$/.test(p))tot+=C0.c[p];var hh=Math.min(t.h*.92,.06+tot*.06);t.lq.visible=tot>0;t.lq.scale.y=hh;t.lq.position.y=hh/2+.02;var col=e.liq;
+ if(e.cloud>0.05&&C0.c.Thio)col=new THREE.Color(col).lerp(new THREE.Color(0xe8dc7a),Math.min(e.cloud,1)).getHex();t.lq.material.color.setHex(col);
+ t.pp.visible=e.ppt!==null&&tot>0;if(t.pp.visible){t.pp.material.color.setHex(e.ppt);var ph=Math.min(.35,.06+tot*.012);t.pp.scale.y=ph;t.pp.position.y=ph/2+.02}t.hl.visible=(k==sel)})}
+function ui(){$('cn').textContent=CT[sel].n;$('bn').textContent='Bunsen burner: '+(bun?'ON':'off');$('bn').className=bun?'on':'';var h='';CT.forEach(function(c,k){h+='<button class="'+(k==sel?'on':'')+'" onclick="sel='+k+';ui()">'+c.n+'</button>'});$('ap').innerHTML=h;
+ var s='';RG.forEach(function(r){s+='<button onclick="add(\''+r[0]+'\',1)">'+r[1]+'</button>'});$('sh').innerHTML=s;var e=ev(sel);$('obs').innerHTML=e.o.map(function(x){return '<li>'+x+'</li>'}).join('');paint()}
+function add(r,n){var C0=CT[sel];C0.c[r]=(C0.c[r]||0)+n;if(/^(Mg|Zn|Fe|Cu|Marble|Al)$/.test(r))C0.c[r]=1;log.unshift(CT[sel].n+': added '+NAMES[r]);$('log').innerHTML=log.slice(0,40).map(function(x){return '<div>'+x+'</div>'}).join('');ui()}
+function emp(){CT[sel]={n:CT[sel].n,c:{},T:25,pr:0};ui()}
+var last=performance.now();function loop(n){var dt=Math.min((n-last)/1000,.05);last=n;
+ CT.forEach(function(C0,k){var e=ev(k),tg=25+e.ex;if(k==sel&&bun)tg=Math.min(95,C0.T+1);C0.T+=(k==sel&&bun?4:(tg-C0.T)*.35)*dt*(k==sel&&bun?1:1);if(!(k==sel&&bun)&&C0.T<25+e.ex-.1)C0.T+=.5*dt;if(!(k==sel&&bun)&&C0.T>25+e.ex)C0.T-=.6*dt;
+  if(C0.c.Thio&&C0.c.HCl)C0.pr=Math.min(1,C0.pr+dt*.05*C0.c.Thio/(C0.c.HCl+1)*Math.pow(2,(C0.T-25)/10));if(!(C0.c.Thio&&C0.c.HCl))C0.pr=0});
+ fl.visible=bun;buns.visible=true;if(bun){var T=tubes[sel];fl.position.set(T.g.position.x,.58+Math.random()*.03,T.g.position.z);fl.scale.y=.9+Math.random()*.25}
+ var e0=ev(sel),T0=tubes[sel];bubs.forEach(function(b,i){var on=e0.bub>0&&i<e0.bub*6;b.m.visible=on;if(on){b.t=(b.t+dt*(.3+e0.bub*.1))%1;var a=i*2.4;b.m.position.set(T0.g.position.x+Math.cos(a)*T0.r*.5,T0.g.position.y+.1+b.t*T0.h*.8,T0.g.position.z+Math.sin(a)*T0.r*.5)}});
+ paint();var cx=Math.cos(sph.e);C.position.set(-.3+sph.d*cx*Math.sin(sph.a),.9+sph.d*Math.sin(sph.e),sph.d*cx*Math.cos(sph.a));C.lookAt(-.3,.8,0);R.render(S,C);$('hud').innerHTML='<b>'+CT[sel].n+'</b> · Thermometer: <b>'+(CT[sel].T).toFixed(1)+' °C</b>';requestAnimationFrame(loop)}
+var cv=$('c'),dn=false,lx,ly,pd={};cv.addEventListener('pointerdown',function(e){pd[e.pointerId]=[e.clientX,e.clientY];dn=true;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointerup',function(e){delete pd[e.pointerId];dn=false});
+cv.addEventListener('pointermove',function(e){var ids=Object.keys(pd);if(ids.length==2&&pd[e.pointerId]){var o=ids.filter(function(i){return i!=e.pointerId})[0],a=pd[o],b=pd[e.pointerId],d0=Math.hypot(a[0]-b[0],a[1]-b[1]);pd[e.pointerId]=[e.clientX,e.clientY];b=pd[e.pointerId];sph.d=Math.max(3,Math.min(9,sph.d*d0/Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))));return}if(!dn)return;sph.a-=(e.clientX-lx)*.008;sph.e=Math.max(.05,Math.min(1.3,sph.e+(e.clientY-ly)*.008));lx=e.clientX;ly=e.clientY});
+cv.addEventListener('wheel',function(e){e.preventDefault();sph.d=Math.max(3,Math.min(9,sph.d+e.deltaY*.005))},{passive:false});
+ui();requestAnimationFrame(loop);
+</script></body></html>
