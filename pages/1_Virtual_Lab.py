@@ -86,6 +86,11 @@ LABS = {
         "aim": "Choose your own apparatus and reagents on a 3D bench and test what happens when you mix, heat and observe.",
         "skills": "Precipitate tests, acid and metal reactions, neutralisation heat, indicators, careful observation.",
     },
+    "Dry Lab: Biology (3D open bench)": {
+        "file": "dry_biology.html", "height": 1150, "levels": SEC,
+        "aim": "Choose your own apparatus and samples on a 3D bench: food tests, enzymes and osmosis.",
+        "skills": "Benedict's, iodine, biuret and ethanol tests, enzyme temperature effects, osmosis in potato.",
+    },
     "Biochemistry: Protein Assay & Enzyme Kinetics": {
         "file": "biochemistry.html", "height": 2000, "levels": UNI,
         "aim": "Build a standard curve, measure an unknown protein, and find Km and Vmax.",
