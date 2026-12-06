@@ -81,6 +81,11 @@ LABS = {
         "aim": "Rank magnesium, zinc, iron and copper using dilute acid and displacement from copper(II) sulphate.",
         "skills": "Fair testing, observing gas and displacement, building the reactivity series.",
     },
+    "Dry Lab: Chemistry (3D open bench)": {
+        "file": "dry_chemistry.html", "height": 1150, "levels": SEC,
+        "aim": "Choose your own apparatus and reagents on a 3D bench and test what happens when you mix, heat and observe.",
+        "skills": "Precipitate tests, acid and metal reactions, neutralisation heat, indicators, careful observation.",
+    },
     "Biochemistry: Protein Assay & Enzyme Kinetics": {
         "file": "biochemistry.html", "height": 2000, "levels": UNI,
         "aim": "Build a standard curve, measure an unknown protein, and find Km and Vmax.",
