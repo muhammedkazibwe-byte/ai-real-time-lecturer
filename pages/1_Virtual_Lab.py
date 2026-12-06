@@ -126,6 +126,26 @@ LABS = {
         "aim": "Identify the functional group of an unknown organic compound with bench tests.",
         "skills": "2,4-DNPH, Tollens', Fehling's, FeCl3, bromine water, sodium carbonate, dichromate.",
     },
+    "A-level Chemistry: Double Indicator Titration (guided)": {
+        "file": "double_indicator.html", "height": 1500, "levels": SEC,
+        "aim": "Find the concentrations of NaOH and Na2CO3 in a mixture using phenolphthalein and methyl orange.",
+        "skills": "Two end-points, V1 and V2, stage reactions, mole calculations.",
+    },
+    "A-level Chemistry: Iodometric Titration of Copper(II) (guided)": {
+        "file": "iodometry.html", "height": 1500, "levels": SEC,
+        "aim": "Find the percentage purity of copper(II) sulphate using iodine and sodium thiosulphate.",
+        "skills": "Iodine-thiosulphate titration, starch end-point, ratio chains, percentage purity.",
+    },
+    "A-level Chemistry: Clock Reaction and Rate Law (guided)": {
+        "file": "clock.html", "height": 1800, "levels": SEC,
+        "aim": "Find the orders of reaction for persulphate and iodide and write the rate law.",
+        "skills": "Rate from 1/t, changing one variable, order of reaction, rate law.",
+    },
+    "A-level Chemistry: Enthalpy of Solution and Precipitation (guided)": {
+        "file": "enthalpy_solution.html", "height": 1500, "levels": SEC,
+        "aim": "Find the enthalpy of solution of ammonium nitrate by calorimetry.",
+        "skills": "Q = mcdT, temperature-time graph, extrapolation, sign of enthalpy change.",
+    },
     "Biochemistry: Protein Assay & Enzyme Kinetics": {
         "file": "biochemistry.html", "height": 2000, "levels": UNI,
         "aim": "Build a standard curve, measure an unknown protein, and find Km and Vmax.",
