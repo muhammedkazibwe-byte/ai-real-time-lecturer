@@ -1,0 +1,188 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Refraction of Light: Glass Block, Critical Angle and Prism</title><style>
+:root{--ink:#14303A;--lagoon:#1F7A74;--gold:#E9A23B;--terra:#C0502F;--cream:#FAF6EE;--line:#d9d2c3;--muted:#5b6f76;--sand:#f1ebdd}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:var(--ink);font-size:15px}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:0 0 4px} h2{font-size:14px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--lagoon)}
+.hint{color:var(--muted);font-size:13px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+button,select{font:inherit;max-width:100%}
+button{background:var(--lagoon);color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:600}
+button:hover:not(:disabled){filter:brightness(1.1)} button:disabled{background:#b9c4c6;cursor:not-allowed}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+select{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.teach{border-left:4px solid var(--gold);background:#fffaf0}
+.teach .who{display:flex;gap:10px;align-items:center;margin-bottom:6px;font-weight:700}
+.teach .who span{background:var(--ink);color:#fff;border-radius:20px;font-size:11px;padding:2px 9px;letter-spacing:.04em;font-weight:600}
+.say{font-size:15px;line-height:1.5}.why{margin-top:8px;font-size:13.5px;color:#7a5410;background:#fff3d6;border-radius:8px;padding:7px 10px}
+.res{margin-top:10px;padding:9px 11px;border-radius:8px;background:#e8f5ee;border:1px solid #a9d7bd;font-size:14px;line-height:1.5}
+.hide{display:none}
+svg.app{width:100%;max-height:380px;height:auto;border:1px solid var(--line);border-radius:8px;background:#fcfbf7;display:block}
+table{border-collapse:collapse;width:100%;font-size:13.5px} th,td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top} th{background:var(--sand)}
+.tw{overflow-x:auto}
+.prog{height:6px;background:#eee6d6;border-radius:4px;overflow:hidden;margin-bottom:10px}.prog i{display:block;height:100%;background:var(--lagoon);width:0;transition:width .3s}
+.sum li{margin:5px 0}.sum{line-height:1.5}
+.hico{display:inline-block !important;width:26px;height:26px;vertical-align:-5px;margin-right:8px;stroke:#1F7A74;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.grid{grid-template-columns:1fr !important}svg.app{max-height:none}</style></head><body><div class="wrap">
+<h1><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Refraction of Light: Glass Block, Critical Angle and Prism</h1><div class="hint" style="margin-bottom:10px">Paper 535/2, light. A ray box, glass block, semicircular block, prism and protractor on paper.</div>
+<div class="prog"><i id="prog"></i></div>
+<div class="grid"><div>
+<div class="card teach"><div class="who"><span id="stepn">Step</span> Your teacher</div><h2 id="tt"></h2><div class="say" id="say"></div><div class="why hide" id="why"></div>
+<div class="row"><button class="ghost" id="pv">Back</button><button id="go">Show me</button><button id="nx">Next step</button></div><div class="res hide" id="res"></div></div>
+</div><div class="card"><h2>Apparatus</h2><div id="app"></div><div class="hint" id="cap" style="margin-top:6px;min-height:20px"></div></div></div>
+<div class="card hide" id="nb"><h2>Your notebook</h2><div class="tw"><table><thead><tr><th>Step</th><th>Observation</th><th>Result</th></tr></thead><tbody id="nbody"></tbody></table></div></div>
+<div class="card hide" id="fin"><h2>What you have learned</h2><div class="sum" id="sum"></div><div class="row"><button id="again">Try another one</button></div></div>
+</div><script>
+const $=s=>document.querySelector(s);
+function tubeSVG(f){
+  f=f||{};const liq=f.liq||'none',ppt=f.ppt||[],W=240,H=300;
+  let s=`<svg class="app" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  if(f.flame) s+=`<g><ellipse cx="120" cy="272" rx="14" ry="26" fill="${f.sooty?'#d98a1f':'#5aa6ff'}" opacity=".9"/><ellipse cx="120" cy="278" rx="7" ry="14" fill="${f.sooty?'#f5c24a':'#cfe6ff'}"/>${f.sooty?'<circle cx="112" cy="236" r="5" fill="#333" opacity=".5"/><circle cx="130" cy="226" r="4" fill="#333" opacity=".4"/>':''}<rect x="104" y="288" width="32" height="8" rx="2" fill="#555"/></g>`;
+  s+=`<path d="M82 50 V215 A38 38 0 0 0 158 215 V50" fill="#eef6f8" stroke="#6b8a93" stroke-width="3"/>`;
+  if(liq!=='none') s+=`<path d="M85 112 V215 A35 35 0 0 0 155 215 V112 Z" fill="${liq}" opacity=".85"/>`;
+  ppt.forEach((c,i)=>{const h=18+i*0; s+=`<path d="M86 ${196-i*12} V215 A34 34 0 0 0 154 215 V${196-i*12} Z" fill="${c}" opacity="${ppt.length>1?.75:.95}"/>`});
+  if(f.mirror) s+=`<path d="M86 130 V215 A34 34 0 0 0 154 215 V130" fill="none" stroke="#d8dde0" stroke-width="5"/><path d="M92 140 V210" stroke="#fff" stroke-width="2" opacity=".8"/>`;
+  if(f.gas) for(let i=0;i<7;i++) s+=`<circle cx="${96+i*8}" cy="${150+((i*37)%50)}" r="${3+i%3}" fill="#fff" stroke="#9fb8c0" opacity=".9"><animate attributeName="cy" from="${200-(i*13)%40}" to="110" dur="${1.2+i*.15}s" repeatCount="indefinite"/></circle>`;
+  if(f.fumes) s+=`<path d="M100 48 C90 20 130 20 120 -4" stroke="${f.fumes}" stroke-width="14" fill="none" opacity=".55" stroke-linecap="round"/>`;
+  s+=`<rect x="76" y="44" width="88" height="8" rx="3" fill="#6b8a93"/>`;
+  if(f.lab) s+=`<text x="120" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#14303A">${f.lab}</text>`;
+  return s+'</svg>';
+}
+let i=-1,busy=false,timers=[];
+function play(frames,done){frames.forEach((f,k)=>timers.push(setTimeout(()=>{ $('#app').innerHTML=f.raw||tubeSVG(f); if(f.cap)$('#cap').textContent=f.cap; if(k==frames.length-1)done&&done();},k*1300)));}
+function show(){
+  const s=STEPS[i];$('#prog').style.width=((i+1)/STEPS.length*100)+'%';
+  $('#stepn').textContent='Step '+(i+1)+' of '+STEPS.length;$('#tt').textContent=s.t;
+  $('#say').innerHTML=s.say;$('#why').innerHTML=s.why?'<b>Why we do this:</b> '+s.why:'';$('#why').classList.toggle('hide',!s.why);
+  $('#res').classList.add('hide');$('#go').textContent=s.btn||'Show me';$('#go').disabled=false;$('#nx').disabled=true;$('#pv').disabled=i==0;
+  $('#cap').textContent=s.cap||'';
+  if(s.pre) $('#app').innerHTML=s.pre.raw||tubeSVG(s.pre);
+  if(s.auto) run();
+}
+function run(){
+  const s=STEPS[i];if(busy)return;busy=true;$('#go').disabled=true;
+  const r=s.run();
+  const fin=()=>{busy=false;if(r.res){$('#res').innerHTML=r.res;$('#res').classList.remove('hide');}
+    if(r.row&&!s.done){addRow(r.row);}if(r.rows&&!s.done){r.rows.forEach(addRow);}s.done=true;$('#nx').disabled=false;$('#go').disabled=false;$('#go').textContent='Watch again';
+    if(i==STEPS.length-1)$('#nx').disabled=true; if(r.after)r.after();};
+  if(r.frames&&r.frames.length)play(r.frames,fin);else fin();
+}
+function addRow(r){$('#nb').classList.remove('hide');const tr=document.createElement('tr');tr.innerHTML=r.map(x=>`<td>${x}</td>`).join('');$('#nbody').appendChild(tr);tr.scrollIntoView({block:'nearest'});}
+function nxt(){if(i<STEPS.length-1){i++;show();}}
+function prv(){if(i>0){timers.forEach(clearTimeout);busy=false;i--;show();$('#nx').disabled=false;}}
+function startOver(){timers.forEach(clearTimeout);busy=false;$('#nbody').innerHTML='';$('#nb').classList.add('hide');STEPS.length=0;build();i=-1;nxt();}
+document.addEventListener('DOMContentLoaded',()=>{$('#go').onclick=run;$('#nx').onclick=nxt;$('#pv').onclick=prv;$('#again').onclick=()=>{startOver()};build();nxt();});
+
+
+const f2=v=>v.toFixed(2),f1=v=>v.toFixed(1);
+function bur(level,flask,drip,lab,titr,tcol,dcol){
+  const top=30,bot=250,y=top+(level/50)*(bot-top);
+  let s='<svg class="app" viewBox="0 0 300 340" xmlns="http://www.w3.org/2000/svg">';
+  s+='<rect x="40" y="20" width="10" height="250" fill="#6b8a93"/><rect x="40" y="270" width="80" height="6" rx="2" fill="#6b8a93"/>';
+  s+='<rect x="108" y="24" width="30" height="236" rx="4" fill="#eef6f8" stroke="#6b8a93" stroke-width="2.5"/>';
+  s+='<rect x="111" y="'+y+'" width="24" height="'+(258-y)+'" fill="'+tcol+'" opacity=".9"/>';
+  for(let k=0;k<=50;k+=10){const yy=top+(k/50)*(bot-top);s+='<line x1="108" x2="118" y1="'+yy+'" y2="'+yy+'" stroke="#14303A"/><text x="144" y="'+(yy+4)+'" font-size="11" fill="#14303A">'+k+'</text>';}
+  s+='<rect x="100" y="262" width="46" height="8" rx="2" fill="#E9A23B"/><rect x="119" y="270" width="8" height="26" fill="#eef6f8" stroke="#6b8a93"/>';
+  if(drip)s+='<ellipse cx="123" cy="304" rx="3" ry="5" fill="'+(dcol||tcol)+'"><animate attributeName="cy" values="298;322" dur=".6s" repeatCount="indefinite"/></ellipse>';
+  s+='<path d="M78 332 H168 L150 296 V282 H96 V296 Z" transform="translate(0,-10)" fill="#eef6f8" stroke="#6b8a93" stroke-width="2.5"/>';
+  s+='<path d="M86 330 H160 L146 300 H100 Z" transform="translate(0,-10)" fill="'+flask+'" opacity=".92"/>';
+  s+='<text x="225" y="150" font-size="12" fill="#14303A" text-anchor="middle">'+titr+'</text>';
+  if(lab)s+='<text x="150" y="14" text-anchor="middle" font-size="13" font-weight="700" fill="#14303A">'+lab+'</text>';
+  return s+'</svg>';
+}
+function fin(html){$('#sum').innerHTML=html;$('#fin').classList.remove('hide');$('#fin').scrollIntoView({block:'nearest'});}
+const r05=x=>Math.round(x*20)/20;
+
+function graph(pts,xl,yl,fit,xmax,ymax){ // small scatter + optional line through points
+  const W=330,H=250,L=50,B=40;const X=v=>L+v/xmax*(W-L-14),Y=v=>H-B-v/ymax*(H-B-16);
+  let s='<svg class="app" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg"><rect width="'+W+'" height="'+H+'" fill="#fcfbf7"/>';
+  for(let k=0;k<=5;k++){const xv=xmax*k/5,yv=ymax*k/5;s+='<line x1="'+X(xv)+'" x2="'+X(xv)+'" y1="16" y2="'+(H-B)+'" stroke="#eadfcb"/><line x1="'+L+'" x2="'+(W-14)+'" y1="'+Y(yv)+'" y2="'+Y(yv)+'" stroke="#eadfcb"/><text x="'+X(xv)+'" y="'+(H-B+14)+'" font-size="10" text-anchor="middle" fill="#14303A">'+(+xv.toFixed(2))+'</text><text x="'+(L-5)+'" y="'+(Y(yv)+3)+'" font-size="10" text-anchor="end" fill="#14303A">'+(+yv.toFixed(2))+'</text>';}
+  s+='<path d="M'+L+' 16V'+(H-B)+'H'+(W-14)+'" stroke="#14303A" fill="none" stroke-width="1.5"/><text x="'+((L+W)/2)+'" y="'+(H-6)+'" font-size="11" text-anchor="middle" fill="#14303A">'+xl+'</text><text x="12" y="'+(H/2-10)+'" font-size="11" text-anchor="middle" fill="#14303A" transform="rotate(-90 12 '+(H/2-10)+')">'+yl+'</text>';
+  if(fit)s+='<line x1="'+X(0)+'" y1="'+Y(fit.c)+'" x2="'+X(xmax)+'" y2="'+Y(fit.c+fit.m*xmax)+'" stroke="#C0502F" stroke-width="2"/>';
+  pts.forEach(p=>{const x=X(p[0]),y=Y(p[1]);s+='<path d="M'+(x-4)+' '+(y-4)+'l8 8M'+(x+4)+' '+(y-4)+'l-8 8" stroke="#1F7A74" stroke-width="2"/>';});
+  return s+'</svg>';}
+function lsq(p){const n=p.length,sx=p.reduce((a,q)=>a+q[0],0),sy=p.reduce((a,q)=>a+q[1],0),sxy=p.reduce((a,q)=>a+q[0]*q[1],0),sxx=p.reduce((a,q)=>a+q[0]*q[0],0);const m=(n*sxy-sx*sy)/(n*sxx-sx*sx);return{m,c:(sy-m*sx)/n};}
+const rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI;
+function lbl(x,y,t,ax,ay,anchor){return '<line x1="'+x+'" y1="'+y+'" x2="'+ax+'" y2="'+ay+'" stroke="#8a9ba1" stroke-width="1"/><text x="'+x+'" y="'+(y-4)+'" font-size="11" fill="#14303A" text-anchor="'+(anchor||'middle')+'" font-weight="600">'+t+'</text>';}
+
+const STEPS=[];let n;
+const rad2=d=>d*Math.PI/180;
+function paper(){return '<rect x="30" y="10" width="620" height="310" rx="4" fill="#fff" stroke="#cdd5d8"/><rect x="24" y="16" width="620" height="310" rx="4" fill="#e7e1d3" opacity=".5"/><rect x="30" y="10" width="620" height="310" rx="4" fill="#fff" stroke="#b9c3c6"/>';}
+function protract(cx,cy,r,up){let s='<path d="M'+(cx-r)+' '+cy+' A'+r+' '+r+' 0 0 '+(up?1:0)+' '+(cx+r)+' '+cy+'" fill="rgba(180,220,235,.18)" stroke="#6fa8bd"/>';
+ for(let a=0;a<=180;a+=10){const t=rad2(a);const x1=cx+r*Math.cos(t),y1=cy+(up?-1:1)*r*Math.sin(t),x2=cx+(r-(a%30==0?12:7))*Math.cos(t),y2=cy+(up?-1:1)*(r-(a%30==0?12:7))*Math.sin(t);s+='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#4d8aa0"/>';}return s;}
+function raybox(x,y,ang){return '<g transform="translate('+x+','+y+') rotate('+ang+')"><rect x="-44" y="-17" width="48" height="34" rx="4" fill="#3b4a50"/><rect x="-6" y="-3" width="12" height="6" fill="#ffd34a"/><circle cx="-24" cy="0" r="6" fill="#ffd34a" opacity=".8"/></g>';}
+function glassSVG(i,show){ // rectangular block, top face horizontal at y=120 .. 240
+  const O=[340,120],r=deg(Math.asin(Math.sin(rad2(i))/n));
+  let s='<svg class="app" viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg">'+paper()+protract(O[0],O[1],110,true);
+  s+='<rect x="250" y="120" width="180" height="130" fill="#bfe3ee" fill-opacity=".55" stroke="#5a9db3" stroke-width="2"/>';
+  s+='<line x1="'+O[0]+'" y1="40" x2="'+O[0]+'" y2="300" stroke="#555" stroke-dasharray="5 4"/><text x="'+(O[0]+6)+'" y="52" font-size="11" fill="#14303A">normal</text>';
+  const L=170,bx=O[0]-L*Math.sin(rad2(i)),by=O[1]-L*Math.cos(rad2(i));
+  s+=raybox(bx,by,90-i);
+  s+='<line x1="'+(bx+10*Math.sin(rad2(i)))+'" y1="'+(by+10*Math.cos(rad2(i)))+'" x2="'+O[0]+'" y2="'+O[1]+'" stroke="#e8a400" stroke-width="3"/>';
+  const tx=O[0]+130*Math.tan(rad2(r));
+  s+='<line x1="'+O[0]+'" y1="'+O[1]+'" x2="'+tx+'" y2="250" stroke="#e8a400" stroke-width="3"/>';
+  const ex=tx+(300-250)*Math.tan(rad2(i));
+  s+='<line x1="'+tx+'" y1="250" x2="'+ex+'" y2="300" stroke="#e8a400" stroke-width="3"/>';
+  if(show){s+='<text x="'+(O[0]-64)+'" y="'+(O[1]-62)+'" font-size="13" font-weight="700" fill="#C0502F">i = '+i+'&deg;</text><text x="'+(O[0]+10)+'" y="'+(O[1]+50)+'" font-size="13" font-weight="700" fill="#C0502F">r = '+r.toFixed(0)+'&deg;</text>';
+   s+='<path d="M'+O[0]+' '+(O[1]-36)+' A36 36 0 0 0 '+(O[0]-36*Math.sin(rad2(i)))+' '+(O[1]-36*Math.cos(rad2(i)))+'" fill="none" stroke="#C0502F" stroke-width="2"/>';}
+  s+=lbl(110,60,'Ray box',bx-40,by,'start')+lbl(560,160,'Rectangular glass block',432,170)+lbl(560,40,'Paper',500,60)+lbl(O[0]+120,34,'Protractor',O[0]+75,70);
+  return s+'</svg>';}
+function semiSVG(th,c){ // semicircular block, flat face horizontal at y=200, block above
+  const O=[340,200],R=120;let s='<svg class="app" viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg">'+paper();
+  s+='<path d="M'+(O[0]-R)+' '+O[1]+' A'+R+' '+R+' 0 0 1 '+(O[0]+R)+' '+O[1]+' Z" fill="#bfe3ee" fill-opacity=".55" stroke="#5a9db3" stroke-width="2"/>';
+  s+='<line x1="'+O[0]+'" y1="40" x2="'+O[0]+'" y2="320" stroke="#555" stroke-dasharray="5 4"/>';
+  const bx=O[0]-(R+40)*Math.sin(rad2(th)),by=O[1]-(R+40)*Math.cos(rad2(th));
+  s+=raybox(bx,by,90-th);
+  s+='<line x1="'+(O[0]-(R+34)*Math.sin(rad2(th)))+'" y1="'+(O[1]-(R+34)*Math.cos(rad2(th)))+'" x2="'+O[0]+'" y2="'+O[1]+'" stroke="#e8a400" stroke-width="3"/>';
+  const sinr=n*Math.sin(rad2(th));
+  if(sinr<1){const r=Math.asin(sinr);s+='<line x1="'+O[0]+'" y1="'+O[1]+'" x2="'+(O[0]+150*Math.sin(r))+'" y2="'+(O[1]+150*Math.cos(r))+'" stroke="#e8a400" stroke-width="3"/>';}
+  else{s+='<line x1="'+O[0]+'" y1="'+O[1]+'" x2="'+(O[0]+110*Math.sin(rad2(th)))+'" y2="'+(O[1]-110*Math.cos(rad2(th)))+'" stroke="#e8a400" stroke-width="3"/>';}
+  if(sinr>=0.995&&sinr<=1.005)s+='<line x1="'+O[0]+'" y1="'+O[1]+'" x2="'+(O[0]+170)+'" y2="'+O[1]+'" stroke="#e8a400" stroke-width="3"/>';
+  s+='<text x="'+(O[0]-70)+'" y="'+(O[1]-30)+'" font-size="13" font-weight="700" fill="#C0502F">&theta; = '+th.toFixed(0)+'&deg;</text>';
+  s+=lbl(110,60,'Ray box on the arc',bx-30,by,'start')+lbl(560,100,'Semicircular glass block',O[0]+R*0.7,O[1]-R*0.7)+lbl(O[0]+120,310,'Flat face',O[0]+60,O[1]+2);
+  return s+'</svg>';}
+function prismSVG(show){
+  const A=[340,60],Bl=[250,216],Br=[430,216],n_=n;const i=deg(Math.asin(n_*Math.sin(rad2(30))));const dIn=rad2(30-i); // angle of incident ray: negative = up
+  const M1=[295,138],M2=[385,138];
+  let s='<svg class="app" viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg">'+paper()+'<polygon points="'+A+' '+Bl+' '+Br+'" fill="#bfe3ee" fill-opacity=".55" stroke="#5a9db3" stroke-width="2"/>';
+  const sx=M1[0]-190*Math.cos(dIn),sy=M1[1]-190*Math.sin(dIn);
+  s+=raybox(sx-10*Math.cos(dIn),sy-10*Math.sin(dIn),deg(dIn));
+  s+='<line x1="'+sx+'" y1="'+sy+'" x2="'+M1[0]+'" y2="'+M1[1]+'" stroke="#e8a400" stroke-width="3"/><line x1="'+M1[0]+'" y1="'+M1[1]+'" x2="'+M2[0]+'" y2="'+M2[1]+'" stroke="#e8a400" stroke-width="3"/>';
+  const ex=M2[0]+190*Math.cos(dIn*-1),ey=M2[1]+190*Math.sin(-dIn);
+  s+='<line x1="'+M2[0]+'" y1="'+M2[1]+'" x2="'+ex+'" y2="'+ey+'" stroke="#e8a400" stroke-width="3"/>';
+  s+='<line x1="'+sx+'" y1="'+sy+'" x2="'+(M2[0]+(M2[0]-sx)*0.9)+'" y2="'+(sy+(M2[1]-sy)*1.9)+'" stroke="#9aa" stroke-dasharray="5 4"/>';
+  if(show)s+='<text x="'+(ex-110)+'" y="'+(ey-12)+'" font-size="13" font-weight="700" fill="#C0502F">D = '+(2*i-60).toFixed(0)+'&deg; (deviation)</text><text x="'+(Bl[0]-30)+'" y="'+(A[1]+10)+'" font-size="13" font-weight="700" fill="#C0502F">A = 60&deg;</text>';
+  s+=lbl(110,50,'Ray box',sx-40,sy-10,'start')+lbl(560,90,'60&deg; glass prism',Br[0]-30,170)+lbl(540,310,'Emergent ray bent towards the base',ex-20,ey);
+  return s+'</svg>';}
+function build(){
+ $('#fin').classList.add('hide');
+ n=Math.round((1.48+Math.random()*0.08)*100)/100;
+ const c=deg(Math.asin(1/n)),D=2*deg(Math.asin(n*Math.sin(rad2(30))))-60;
+ const I=[20,30,40,50,60];
+ const data=I.map(i=>{const r=deg(Math.asin(Math.sin(rad2(i))/n))+(Math.random()-.5)*1.2;return{i,r:Math.round(r)};});
+ const gp=data.map(d=>[Math.sin(rad2(d.r)),Math.sin(rad2(d.i))]);const fit=lsq(gp.map(p=>[p[0],p[1]]));
+ STEPS.push({t:'The problem',say:'You must find the <b>refractive index</b> of glass. On a sheet of white paper you have a <b>rectangular glass block</b>, a <b>ray box</b> that shines a thin beam, and a <b>protractor</b>. The line drawn at right angles to the surface is the <b>normal</b>, shown dashed.',
+  why:'Angles in optics are always measured from the <b>normal</b>, never from the surface. The angle of incidence is i and the angle of refraction is r.',btn:'Show the bench',pre:{raw:glassSVG(40,false)},
+  run:()=>({frames:[{raw:glassSVG(40,true),cap:'The ray bends towards the normal as it enters the glass. i = 40&deg; here.'}],res:'The ray bends <b>towards the normal</b> going into glass, then back out parallel to the original direction.'})});
+ STEPS.push({t:'Take five readings',say:'We aim the ray at the same point O on the surface, and change the angle of incidence i. For each i we mark the ray going in and coming out, remove the block, and measure r inside.',
+  why:'Keeping the ray aimed at the same point O makes the normal the same each time. Use a sharp pencil to mark small dots on the ray, so the line you draw is thin and accurate.',
+  run:()=>({frames:data.map(d=>({raw:glassSVG(d.i,true),cap:'i = '+d.i+'&deg;, r = '+d.r+'&deg;'})),rows:data.map(d=>['i = '+d.i+'&deg;','Ray bends towards the normal: r = '+d.r+'&deg;','sin i = '+Math.sin(rad2(d.i)).toFixed(3)+', sin r = '+Math.sin(rad2(d.r)).toFixed(3)]),res:'Five pairs of readings are in your notebook.'})});
+ STEPS.push({t:'Plot sin i against sin r',say:'Snell\'s law says <b>sin i = n sin r</b>. So a graph of <b>sin i</b> (up) against <b>sin r</b> (along) is a <b>straight line through the origin</b>, and its <b>gradient is n</b>.',
+  why:'Plotting a graph averages out small errors in individual readings. The gradient uses all the points, and is better than calculating n from just one.',btn:'Draw the graph',
+  run:()=>({frames:[{raw:graph(gp.map(p=>[p[0],p[1]]),'sin r','sin i',{m:fit.m,c:0},0.7,1),cap:'A straight line through the origin.'}],row:['Graph of sin i against sin r','Straight line through the origin.','Gradient = '+fit.m.toFixed(2)],res:'Gradient = <b>'+fit.m.toFixed(2)+'</b>.'})});
+ STEPS.push({t:'The refractive index',say:'The gradient of the line is the refractive index: <b>n = '+fit.m.toFixed(2)+'</b>. This agrees with ordinary glass, which has n between 1.5 and 1.6. The emergent ray was parallel to the incident ray; it is only shifted sideways.',why:'Glass is optically denser than air. Light slows down in it and bends towards the normal.',btn:'Record',run:()=>({row:['Refractive index of glass','n = gradient of sin i / sin r graph','<b>n = '+fit.m.toFixed(2)+'</b>'],res:'n = <b>'+fit.m.toFixed(2)+'</b>.'})});
+ STEPS.push({t:'Critical angle with a semicircular block',say:'Now we use a <b>semicircular block</b>. The ray enters along a radius, so it is <b>not bent</b> at the curved surface. It hits the flat face at O at angle &theta;. We increase &theta; until the emergent ray just grazes along the flat face, and then until it is totally reflected.',
+  why:'Going from glass to air, the ray bends <b>away</b> from the normal. At the <b>critical angle c</b> the refracted ray travels along the surface (90&deg; to the normal). Beyond c there is no refracted ray: all the light reflects. This is <b>total internal reflection</b>.',
+  run:()=>({frames:[c-18,c-8,c,c+8].map((th,k)=>({raw:semiSVG(th,c),cap:k<2?'&theta; < c: the ray comes out into the air.':k==2?'&theta; = c: the emergent ray grazes the flat face.':'&theta; > c: total internal reflection.'})),
+   row:['Semicircular block: find the angle where the emergent ray grazes the surface','c = '+c.toFixed(0)+'&deg;. Above this, total internal reflection.','Critical angle c = '+c.toFixed(0)+'&deg;'],res:'Critical angle <b>c = '+c.toFixed(0)+'&deg;</b>.'})});
+ STEPS.push({t:'n from the critical angle',say:'At the critical angle the angle of refraction is 90&deg;, so n sin c = 1 &times; sin 90&deg;. Therefore:<br><b>n = 1 &divide; sin c = 1 &divide; sin '+c.toFixed(0)+'&deg; = '+(1/Math.sin(rad2(Math.round(c)))).toFixed(2)+'</b><br>This agrees with the value from the graph.',why:'Two different methods giving the same n gives us confidence in the result.',btn:'Record',run:()=>({row:['n from the critical angle','n = 1/sin c','n = '+(1/Math.sin(rad2(Math.round(c)))).toFixed(2)],res:'Same refractive index from the critical angle.'})});
+ STEPS.push({t:'The prism',say:'Now a <b>60&deg; prism</b>. We turn the prism, or change the angle of the ray, until the deviation D is the <b>smallest</b> possible. At this <b>minimum deviation</b> the ray passes through the prism parallel to its base.',
+  why:'At minimum deviation the ray goes symmetrically through the prism, and a simple formula links n, the prism angle A and the minimum deviation D: n = sin((A + D) &divide; 2) &divide; sin(A &divide; 2).',
+  run:()=>({frames:[{raw:prismSVG(true),cap:'At minimum deviation the ray inside is parallel to the base. D = '+D.toFixed(0)+'&deg;.'}],row:['Prism at minimum deviation','D = '+D.toFixed(0)+'&deg; (A = 60&deg;).','n = sin((A+D)/2) / sin(A/2) = '+(Math.sin(rad2((60+Math.round(D))/2))/Math.sin(rad2(30))).toFixed(2)],res:'D = <b>'+D.toFixed(0)+'&deg;</b>. n = sin '+((60+Math.round(D))/2).toFixed(1)+'&deg; &divide; sin 30&deg; = <b>'+(Math.sin(rad2((60+Math.round(D))/2))/Math.sin(rad2(30))).toFixed(2)+'</b>.'})});
+ STEPS.push({t:'What to remember',say:'All three methods give a refractive index of about <b>'+n.toFixed(2)+'</b> for the glass.',btn:'Finish',run:()=>({after:()=>fin('<ul><li>Snell\'s law: n = sin i / sin r. Measure angles from the <b>normal</b>.</li><li>A graph of sin i against sin r is a line through the origin with gradient n.</li><li>Critical angle: n = 1 / sin c. Total internal reflection needs light going from dense to less dense, at an angle bigger than c.</li><li>Prism at minimum deviation: n = sin((A + D)/2) / sin(A/2).</li><li>Common mistakes: measuring from the surface instead of the normal, drawing thick ray lines, and moving the ray box so the ray no longer hits O.</li></ul>'),res:'Press <b>Try another one</b> for glass with a different n.'})});
+}
+
+</script></body></html>

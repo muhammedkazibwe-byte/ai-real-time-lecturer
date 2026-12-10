@@ -1,0 +1,151 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Internal Resistance of a Dry Cell</title><style>
+:root{--ink:#14303A;--lagoon:#1F7A74;--gold:#E9A23B;--terra:#C0502F;--cream:#FAF6EE;--line:#d9d2c3;--muted:#5b6f76;--sand:#f1ebdd}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:var(--ink);font-size:15px}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:0 0 4px} h2{font-size:14px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--lagoon)}
+.hint{color:var(--muted);font-size:13px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+button,select{font:inherit;max-width:100%}
+button{background:var(--lagoon);color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:600}
+button:hover:not(:disabled){filter:brightness(1.1)} button:disabled{background:#b9c4c6;cursor:not-allowed}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+select{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.teach{border-left:4px solid var(--gold);background:#fffaf0}
+.teach .who{display:flex;gap:10px;align-items:center;margin-bottom:6px;font-weight:700}
+.teach .who span{background:var(--ink);color:#fff;border-radius:20px;font-size:11px;padding:2px 9px;letter-spacing:.04em;font-weight:600}
+.say{font-size:15px;line-height:1.5}.why{margin-top:8px;font-size:13.5px;color:#7a5410;background:#fff3d6;border-radius:8px;padding:7px 10px}
+.res{margin-top:10px;padding:9px 11px;border-radius:8px;background:#e8f5ee;border:1px solid #a9d7bd;font-size:14px;line-height:1.5}
+.hide{display:none}
+svg.app{width:100%;max-height:380px;height:auto;border:1px solid var(--line);border-radius:8px;background:#fcfbf7;display:block}
+table{border-collapse:collapse;width:100%;font-size:13.5px} th,td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top} th{background:var(--sand)}
+.tw{overflow-x:auto}
+.prog{height:6px;background:#eee6d6;border-radius:4px;overflow:hidden;margin-bottom:10px}.prog i{display:block;height:100%;background:var(--lagoon);width:0;transition:width .3s}
+.sum li{margin:5px 0}.sum{line-height:1.5}
+.hico{display:inline-block !important;width:26px;height:26px;vertical-align:-5px;margin-right:8px;stroke:#1F7A74;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.grid{grid-template-columns:1fr !important}svg.app{max-height:none}</style></head><body><div class="wrap">
+<h1><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Internal Resistance of a Dry Cell</h1><div class="hint" style="margin-bottom:10px">Paper 535/2, current electricity. A cell, rheostat, ammeter and voltmeter on the bench.</div>
+<div class="prog"><i id="prog"></i></div>
+<div class="grid"><div>
+<div class="card teach"><div class="who"><span id="stepn">Step</span> Your teacher</div><h2 id="tt"></h2><div class="say" id="say"></div><div class="why hide" id="why"></div>
+<div class="row"><button class="ghost" id="pv">Back</button><button id="go">Show me</button><button id="nx">Next step</button></div><div class="res hide" id="res"></div></div>
+</div><div class="card"><h2>Apparatus</h2><div id="app"></div><div class="hint" id="cap" style="margin-top:6px;min-height:20px"></div></div></div>
+<div class="card hide" id="nb"><h2>Your notebook</h2><div class="tw"><table><thead><tr><th>Step</th><th>Observation</th><th>Result</th></tr></thead><tbody id="nbody"></tbody></table></div></div>
+<div class="card hide" id="fin"><h2>What you have learned</h2><div class="sum" id="sum"></div><div class="row"><button id="again">Try another one</button></div></div>
+</div><script>
+const $=s=>document.querySelector(s);
+function tubeSVG(f){
+  f=f||{};const liq=f.liq||'none',ppt=f.ppt||[],W=240,H=300;
+  let s=`<svg class="app" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  if(f.flame) s+=`<g><ellipse cx="120" cy="272" rx="14" ry="26" fill="${f.sooty?'#d98a1f':'#5aa6ff'}" opacity=".9"/><ellipse cx="120" cy="278" rx="7" ry="14" fill="${f.sooty?'#f5c24a':'#cfe6ff'}"/>${f.sooty?'<circle cx="112" cy="236" r="5" fill="#333" opacity=".5"/><circle cx="130" cy="226" r="4" fill="#333" opacity=".4"/>':''}<rect x="104" y="288" width="32" height="8" rx="2" fill="#555"/></g>`;
+  s+=`<path d="M82 50 V215 A38 38 0 0 0 158 215 V50" fill="#eef6f8" stroke="#6b8a93" stroke-width="3"/>`;
+  if(liq!=='none') s+=`<path d="M85 112 V215 A35 35 0 0 0 155 215 V112 Z" fill="${liq}" opacity=".85"/>`;
+  ppt.forEach((c,i)=>{const h=18+i*0; s+=`<path d="M86 ${196-i*12} V215 A34 34 0 0 0 154 215 V${196-i*12} Z" fill="${c}" opacity="${ppt.length>1?.75:.95}"/>`});
+  if(f.mirror) s+=`<path d="M86 130 V215 A34 34 0 0 0 154 215 V130" fill="none" stroke="#d8dde0" stroke-width="5"/><path d="M92 140 V210" stroke="#fff" stroke-width="2" opacity=".8"/>`;
+  if(f.gas) for(let i=0;i<7;i++) s+=`<circle cx="${96+i*8}" cy="${150+((i*37)%50)}" r="${3+i%3}" fill="#fff" stroke="#9fb8c0" opacity=".9"><animate attributeName="cy" from="${200-(i*13)%40}" to="110" dur="${1.2+i*.15}s" repeatCount="indefinite"/></circle>`;
+  if(f.fumes) s+=`<path d="M100 48 C90 20 130 20 120 -4" stroke="${f.fumes}" stroke-width="14" fill="none" opacity=".55" stroke-linecap="round"/>`;
+  s+=`<rect x="76" y="44" width="88" height="8" rx="3" fill="#6b8a93"/>`;
+  if(f.lab) s+=`<text x="120" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#14303A">${f.lab}</text>`;
+  return s+'</svg>';
+}
+let i=-1,busy=false,timers=[];
+function play(frames,done){frames.forEach((f,k)=>timers.push(setTimeout(()=>{ $('#app').innerHTML=f.raw||tubeSVG(f); if(f.cap)$('#cap').textContent=f.cap; if(k==frames.length-1)done&&done();},k*1300)));}
+function show(){
+  const s=STEPS[i];$('#prog').style.width=((i+1)/STEPS.length*100)+'%';
+  $('#stepn').textContent='Step '+(i+1)+' of '+STEPS.length;$('#tt').textContent=s.t;
+  $('#say').innerHTML=s.say;$('#why').innerHTML=s.why?'<b>Why we do this:</b> '+s.why:'';$('#why').classList.toggle('hide',!s.why);
+  $('#res').classList.add('hide');$('#go').textContent=s.btn||'Show me';$('#go').disabled=false;$('#nx').disabled=true;$('#pv').disabled=i==0;
+  $('#cap').textContent=s.cap||'';
+  if(s.pre) $('#app').innerHTML=s.pre.raw||tubeSVG(s.pre);
+  if(s.auto) run();
+}
+function run(){
+  const s=STEPS[i];if(busy)return;busy=true;$('#go').disabled=true;
+  const r=s.run();
+  const fin=()=>{busy=false;if(r.res){$('#res').innerHTML=r.res;$('#res').classList.remove('hide');}
+    if(r.row&&!s.done){addRow(r.row);}if(r.rows&&!s.done){r.rows.forEach(addRow);}s.done=true;$('#nx').disabled=false;$('#go').disabled=false;$('#go').textContent='Watch again';
+    if(i==STEPS.length-1)$('#nx').disabled=true; if(r.after)r.after();};
+  if(r.frames&&r.frames.length)play(r.frames,fin);else fin();
+}
+function addRow(r){$('#nb').classList.remove('hide');const tr=document.createElement('tr');tr.innerHTML=r.map(x=>`<td>${x}</td>`).join('');$('#nbody').appendChild(tr);tr.scrollIntoView({block:'nearest'});}
+function nxt(){if(i<STEPS.length-1){i++;show();}}
+function prv(){if(i>0){timers.forEach(clearTimeout);busy=false;i--;show();$('#nx').disabled=false;}}
+function startOver(){timers.forEach(clearTimeout);busy=false;$('#nbody').innerHTML='';$('#nb').classList.add('hide');STEPS.length=0;build();i=-1;nxt();}
+document.addEventListener('DOMContentLoaded',()=>{$('#go').onclick=run;$('#nx').onclick=nxt;$('#pv').onclick=prv;$('#again').onclick=()=>{startOver()};build();nxt();});
+
+
+const f2=v=>v.toFixed(2),f1=v=>v.toFixed(1);
+function bur(level,flask,drip,lab,titr,tcol,dcol){
+  const top=30,bot=250,y=top+(level/50)*(bot-top);
+  let s='<svg class="app" viewBox="0 0 300 340" xmlns="http://www.w3.org/2000/svg">';
+  s+='<rect x="40" y="20" width="10" height="250" fill="#6b8a93"/><rect x="40" y="270" width="80" height="6" rx="2" fill="#6b8a93"/>';
+  s+='<rect x="108" y="24" width="30" height="236" rx="4" fill="#eef6f8" stroke="#6b8a93" stroke-width="2.5"/>';
+  s+='<rect x="111" y="'+y+'" width="24" height="'+(258-y)+'" fill="'+tcol+'" opacity=".9"/>';
+  for(let k=0;k<=50;k+=10){const yy=top+(k/50)*(bot-top);s+='<line x1="108" x2="118" y1="'+yy+'" y2="'+yy+'" stroke="#14303A"/><text x="144" y="'+(yy+4)+'" font-size="11" fill="#14303A">'+k+'</text>';}
+  s+='<rect x="100" y="262" width="46" height="8" rx="2" fill="#E9A23B"/><rect x="119" y="270" width="8" height="26" fill="#eef6f8" stroke="#6b8a93"/>';
+  if(drip)s+='<ellipse cx="123" cy="304" rx="3" ry="5" fill="'+(dcol||tcol)+'"><animate attributeName="cy" values="298;322" dur=".6s" repeatCount="indefinite"/></ellipse>';
+  s+='<path d="M78 332 H168 L150 296 V282 H96 V296 Z" transform="translate(0,-10)" fill="#eef6f8" stroke="#6b8a93" stroke-width="2.5"/>';
+  s+='<path d="M86 330 H160 L146 300 H100 Z" transform="translate(0,-10)" fill="'+flask+'" opacity=".92"/>';
+  s+='<text x="225" y="150" font-size="12" fill="#14303A" text-anchor="middle">'+titr+'</text>';
+  if(lab)s+='<text x="150" y="14" text-anchor="middle" font-size="13" font-weight="700" fill="#14303A">'+lab+'</text>';
+  return s+'</svg>';
+}
+function fin(html){$('#sum').innerHTML=html;$('#fin').classList.remove('hide');$('#fin').scrollIntoView({block:'nearest'});}
+const r05=x=>Math.round(x*20)/20;
+
+function graph(pts,xl,yl,fit,xmax,ymax){ // small scatter + optional line through points
+  const W=330,H=250,L=50,B=40;const X=v=>L+v/xmax*(W-L-14),Y=v=>H-B-v/ymax*(H-B-16);
+  let s='<svg class="app" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg"><rect width="'+W+'" height="'+H+'" fill="#fcfbf7"/>';
+  for(let k=0;k<=5;k++){const xv=xmax*k/5,yv=ymax*k/5;s+='<line x1="'+X(xv)+'" x2="'+X(xv)+'" y1="16" y2="'+(H-B)+'" stroke="#eadfcb"/><line x1="'+L+'" x2="'+(W-14)+'" y1="'+Y(yv)+'" y2="'+Y(yv)+'" stroke="#eadfcb"/><text x="'+X(xv)+'" y="'+(H-B+14)+'" font-size="10" text-anchor="middle" fill="#14303A">'+(+xv.toFixed(2))+'</text><text x="'+(L-5)+'" y="'+(Y(yv)+3)+'" font-size="10" text-anchor="end" fill="#14303A">'+(+yv.toFixed(2))+'</text>';}
+  s+='<path d="M'+L+' 16V'+(H-B)+'H'+(W-14)+'" stroke="#14303A" fill="none" stroke-width="1.5"/><text x="'+((L+W)/2)+'" y="'+(H-6)+'" font-size="11" text-anchor="middle" fill="#14303A">'+xl+'</text><text x="12" y="'+(H/2-10)+'" font-size="11" text-anchor="middle" fill="#14303A" transform="rotate(-90 12 '+(H/2-10)+')">'+yl+'</text>';
+  if(fit)s+='<line x1="'+X(0)+'" y1="'+Y(fit.c)+'" x2="'+X(xmax)+'" y2="'+Y(fit.c+fit.m*xmax)+'" stroke="#C0502F" stroke-width="2"/>';
+  pts.forEach(p=>{const x=X(p[0]),y=Y(p[1]);s+='<path d="M'+(x-4)+' '+(y-4)+'l8 8M'+(x+4)+' '+(y-4)+'l-8 8" stroke="#1F7A74" stroke-width="2"/>';});
+  return s+'</svg>';}
+function lsq(p){const n=p.length,sx=p.reduce((a,q)=>a+q[0],0),sy=p.reduce((a,q)=>a+q[1],0),sxy=p.reduce((a,q)=>a+q[0]*q[1],0),sxx=p.reduce((a,q)=>a+q[0]*q[0],0);const m=(n*sxy-sx*sy)/(n*sxx-sx*sx);return{m,c:(sy-m*sx)/n};}
+const rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI;
+function lbl(x,y,t,ax,ay,anchor){return '<line x1="'+x+'" y1="'+y+'" x2="'+ax+'" y2="'+ay+'" stroke="#8a9ba1" stroke-width="1"/><text x="'+x+'" y="'+(y-4)+'" font-size="11" fill="#14303A" text-anchor="'+(anchor||'middle')+'" font-weight="600">'+t+'</text>';}
+
+const STEPS=[];let E,r0;
+function meter(x,y,val,max,lab,unit,col){const a=-60+120*Math.min(val/max,1);const ar=(a-90)*Math.PI/180;
+ let s='<g><circle cx="'+x+'" cy="'+y+'" r="46" fill="#f8f5ec" stroke="#333" stroke-width="3"/>';
+ for(let k=0;k<=10;k++){const t=(-60+12*k-90)*Math.PI/180;s+='<line x1="'+(x+38*Math.cos(t))+'" y1="'+(y+38*Math.sin(t))+'" x2="'+(x+44*Math.cos(t))+'" y2="'+(y+44*Math.sin(t))+'" stroke="#333"/>';}
+ s+='<line x1="'+x+'" y1="'+(y+8)+'" x2="'+(x+36*Math.cos(ar))+'" y2="'+(y+8+36*Math.sin(ar))+'" stroke="#C0502F" stroke-width="2"/><circle cx="'+x+'" cy="'+(y+8)+'" r="3" fill="#333"/><text x="'+x+'" y="'+(y-14)+'" font-size="22" text-anchor="middle" font-weight="700" fill="'+col+'">'+lab+'</text><text x="'+x+'" y="'+(y+32)+'" font-size="10" text-anchor="middle" fill="#333">'+unit+'</text></g>';
+ s+='<rect x="'+(x-26)+'" y="'+(y+52)+'" width="52" height="22" rx="4" fill="#14303A"/><text x="'+x+'" y="'+(y+68)+'" font-size="13" text-anchor="middle" fill="#c7f7e5" font-family="monospace">'+val.toFixed(2)+'</text>';
+ s+='<circle cx="'+(x-26)+'" cy="'+(y+90)+'" r="5" fill="#222"/><circle cx="'+(x+26)+'" cy="'+(y+90)+'" r="5" fill="#c33"/>';return s+'</g>';}
+function circuitSVG(o){
+  let s='<svg class="app" viewBox="0 0 680 440" xmlns="http://www.w3.org/2000/svg"><rect width="680" height="440" fill="#e9e4d4"/><rect x="8" y="8" width="664" height="424" rx="8" fill="#f1ecdf" stroke="#cbbf9e"/>';
+  s+='<g><rect x="40" y="200" width="110" height="46" rx="6" fill="#444"/><rect x="52" y="208" width="86" height="30" rx="14" fill="#c9a24a"/><rect x="132" y="215" width="10" height="16" fill="#aaa"/><text x="95" y="228" font-size="12" text-anchor="middle" fill="#2a1d00" font-weight="700">1.5 V cell</text><circle cx="40" cy="223" r="5" fill="#222"/><circle cx="150" cy="223" r="5" fill="#c33"/></g>';
+  s+='<g><rect x="190" y="335" width="90" height="26" rx="4" fill="#6a5a3c"/><circle cx="205" cy="348" r="5" fill="#ddd"/><circle cx="265" cy="348" r="5" fill="#ddd"/><line x1="205" y1="348" x2="'+(o.closed?265:248)+'" y2="'+(o.closed?348:326)+'" stroke="#bbb" stroke-width="4"/></g>';
+  s+='<g><rect x="190" y="60" width="190" height="34" rx="6" fill="#7a5c3a"/>';for(let k=0;k<24;k++)s+='<line x1="'+(198+k*7.5)+'" y1="64" x2="'+(198+k*7.5)+'" y2="90" stroke="#c9b27a" stroke-width="2"/>';
+  const sx=198+o.slider*170;s+='<rect x="'+(sx-6)+'" y="50" width="12" height="20" fill="#333"/><rect x="190" y="44" width="190" height="6" fill="#bbb"/><circle cx="190" cy="77" r="5" fill="#222"/><circle cx="380" cy="77" r="5" fill="#222"/></g>';
+  s+=meter(470,80,o.I,1,'A','ammeter (A)','#14303A')+meter(470,250,o.V,2,'V','voltmeter (V)','#14303A');
+  s+='<g fill="none" stroke="#222" stroke-width="3"><path d="M40 223 H20 V77 H190"/><path d="M380 77 H410 V170 H444"/><path d="M444 340 V420 H20 V223"/></g>';
+  s+='<g fill="none" stroke="#b3342a" stroke-width="3"><path d="M496 170 H600 V400 H280 V348 H265"/><path d="M205 348 H170 V223 H150"/><path d="M496 340 H560 V412 H170 V223"/></g>';
+  s+=lbl(95,300,'Dry cell',95,248)+lbl(235,388,'Switch (key)',235,364)+lbl(285,32,'Rheostat (variable resistor)',285,48)+lbl(640,128,'Ammeter (in series)',520,128,'end')+lbl(640,300,'Voltmeter (across the cell)',520,300,'end');
+  return s+'</svg>';}
+function build(){
+ $('#fin').classList.add('hide');
+ E=Math.round((1.50+(Math.random()-.5)*0.14)*100)/100;r0=Math.round((0.7+Math.random()*0.8)*10)/10;
+ const sl=[0.9,0.7,0.5,0.35,0.2,0.1],Rs=sl.map(s=>1+s*9); // ohm in circuit
+ const data=Rs.map((R,k)=>{const I=E/(R+r0);const V=E-I*r0;return{I:Math.round(I*1000)/1000,V:Math.round((V+(Math.random()-.5)*0.01)*100)/100,s:sl[k]};});
+ const gp=data.map(d=>[d.I,d.V]);const fit=lsq(gp);
+ STEPS.push({t:'The problem',say:'A real cell is not perfect. It has some <b>internal resistance r</b> inside it. When it supplies a current, some of its voltage is "lost" across r, so the voltage at its terminals <b>falls</b>. We will measure the <b>e.m.f. E</b> and the <b>internal resistance r</b> of a dry cell.',
+  why:'The terminal voltage is V = E &minus; Ir. If we plot V against I, we get a straight line. The intercept on the V axis is E, and the gradient is &minus;r.',btn:'Show the bench',pre:{raw:circuitSVG({I:0,V:E,slider:1,closed:false})},
+  run:()=>({frames:[{raw:circuitSVG({I:0,V:E,slider:1,closed:false}),cap:'The cell, a switch, a rheostat and an ammeter are in series. The voltmeter is connected across the cell.'}],res:'The <b>ammeter is in series</b>, the <b>voltmeter is in parallel</b> with the cell.'})});
+ STEPS.push({t:'Read the e.m.f.',say:'With the <b>switch open</b> no current flows, so there is no voltage lost inside the cell. The voltmeter reads the e.m.f. directly: <b>E = '+E.toFixed(2)+' V</b>.',
+  why:'The e.m.f. is the voltage of the cell with no current flowing. This reading is a useful check on the graph later.',run:()=>({frames:[{raw:circuitSVG({I:0,V:E,slider:1,closed:false}),cap:'Open circuit: V = E = '+E.toFixed(2)+' V.'}],row:['Switch open, read the voltmeter','V = '+E.toFixed(2)+' V, I = 0.','E = '+E.toFixed(2)+' V'],res:'E = <b>'+E.toFixed(2)+' V</b>.'})});
+ STEPS.push({t:'Take six readings',say:'Close the switch, and move the rheostat slider to get a different current each time. For each setting, read <b>I</b> on the ammeter and <b>V</b> on the voltmeter. Open the switch between readings.',
+  why:'A cell loses charge quickly when a large current flows, and it warms up. So we keep the switch <b>open</b> except while reading, so the cell stays the same and the readings do not drift.',
+  run:()=>({frames:data.map(d=>({raw:circuitSVG({I:d.I,V:d.V,slider:d.s,closed:true}),cap:'I = '+d.I.toFixed(3)+' A, V = '+d.V.toFixed(2)+' V'})),rows:data.map((d,k)=>['Reading '+(k+1),'I = '+d.I.toFixed(3)+' A, V = '+d.V.toFixed(2)+' V','']),res:'Six pairs of readings are in your notebook. As I rises, V falls.'})});
+ STEPS.push({t:'Plot V against I',say:'Plot <b>V</b> (up) against <b>I</b> (along). Draw the line of best fit. It slopes <b>down</b> in a straight line, because V = E &minus; Ir.',
+  why:'Compare V = E &minus; Ir with y = c + mx. So the intercept c = E, and the gradient m = &minus;r.',btn:'Draw the graph',
+  run:()=>({frames:[{raw:graph(gp,'Current I (A)','Terminal voltage V (V)',fit,0.45,1.6),cap:'A straight line sloping down.'}],row:['Graph of V against I','Straight line, negative gradient.','Intercept = '+fit.c.toFixed(2)+' V; gradient = '+fit.m.toFixed(2)+' V/A'],res:'Intercept = <b>'+fit.c.toFixed(2)+' V</b>. Gradient = <b>'+fit.m.toFixed(2)+' V/A</b>.'})});
+ STEPS.push({t:'Find E and r',say:'<b>E</b> = the intercept = <b>'+fit.c.toFixed(2)+' V</b> (agrees with the open-circuit reading of '+E.toFixed(2)+' V).<br><b>r</b> = &minus;gradient = &minus;('+fit.m.toFixed(2)+') = <b>'+(-fit.m).toFixed(2)+' &Omega;</b>',
+  why:'Use a large triangle on the line to find the gradient, so the error is small. A dry cell usually has a small internal resistance, of the order of 1 &Omega;.',btn:'Record',run:()=>({row:['Results from the graph','E = intercept, r = &minus;gradient','<b>E = '+fit.c.toFixed(2)+' V, r = '+(-fit.m).toFixed(2)+' &Omega;</b>'],res:'E = <b>'+fit.c.toFixed(2)+' V</b>, r = <b>'+(-fit.m).toFixed(2)+' &Omega;</b>.'})});
+ STEPS.push({t:'What to remember',say:'The cell has an e.m.f. of <b>'+fit.c.toFixed(2)+' V</b> and an internal resistance of <b>'+(-fit.m).toFixed(2)+' &Omega;</b>.',btn:'Finish',run:()=>({after:()=>fin('<ul><li>V = E &minus; Ir. Terminal voltage falls as the current rises.</li><li>Graph of V against I: intercept = E, gradient = &minus;r.</li><li>The e.m.f. is the open-circuit voltage; lost volts = Ir.</li><li>Ammeter in series; voltmeter across the cell. Keep the switch open between readings.</li><li>Common mistakes: forgetting the minus sign in the gradient, using a small triangle for the gradient, and leaving the switch closed so the cell runs down.</li></ul>'),res:'Press <b>Try another one</b> for a different cell.'})});
+}
+
+</script></body></html>

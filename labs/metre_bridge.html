@@ -1,0 +1,158 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Resistance per Unit Length of a Wire (Metre Bridge)</title><style>
+:root{--ink:#14303A;--lagoon:#1F7A74;--gold:#E9A23B;--terra:#C0502F;--cream:#FAF6EE;--line:#d9d2c3;--muted:#5b6f76;--sand:#f1ebdd}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:var(--ink);font-size:15px}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:0 0 4px} h2{font-size:14px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--lagoon)}
+.hint{color:var(--muted);font-size:13px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+button,select{font:inherit;max-width:100%}
+button{background:var(--lagoon);color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:600}
+button:hover:not(:disabled){filter:brightness(1.1)} button:disabled{background:#b9c4c6;cursor:not-allowed}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+select{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.teach{border-left:4px solid var(--gold);background:#fffaf0}
+.teach .who{display:flex;gap:10px;align-items:center;margin-bottom:6px;font-weight:700}
+.teach .who span{background:var(--ink);color:#fff;border-radius:20px;font-size:11px;padding:2px 9px;letter-spacing:.04em;font-weight:600}
+.say{font-size:15px;line-height:1.5}.why{margin-top:8px;font-size:13.5px;color:#7a5410;background:#fff3d6;border-radius:8px;padding:7px 10px}
+.res{margin-top:10px;padding:9px 11px;border-radius:8px;background:#e8f5ee;border:1px solid #a9d7bd;font-size:14px;line-height:1.5}
+.hide{display:none}
+svg.app{width:100%;max-height:380px;height:auto;border:1px solid var(--line);border-radius:8px;background:#fcfbf7;display:block}
+table{border-collapse:collapse;width:100%;font-size:13.5px} th,td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top} th{background:var(--sand)}
+.tw{overflow-x:auto}
+.prog{height:6px;background:#eee6d6;border-radius:4px;overflow:hidden;margin-bottom:10px}.prog i{display:block;height:100%;background:var(--lagoon);width:0;transition:width .3s}
+.sum li{margin:5px 0}.sum{line-height:1.5}
+.hico{display:inline-block !important;width:26px;height:26px;vertical-align:-5px;margin-right:8px;stroke:#1F7A74;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.grid{grid-template-columns:1fr !important}svg.app{max-height:none}</style></head><body><div class="wrap">
+<h1><svg class="hico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Resistance per Unit Length of a Wire (Metre Bridge)</h1><div class="hint" style="margin-bottom:10px">Paper 535/2, current electricity. A metre bridge, resistance box, galvanometer and jockey.</div>
+<div class="prog"><i id="prog"></i></div>
+<div class="grid"><div>
+<div class="card teach"><div class="who"><span id="stepn">Step</span> Your teacher</div><h2 id="tt"></h2><div class="say" id="say"></div><div class="why hide" id="why"></div>
+<div class="row"><button class="ghost" id="pv">Back</button><button id="go">Show me</button><button id="nx">Next step</button></div><div class="res hide" id="res"></div></div>
+</div><div class="card"><h2>Apparatus</h2><div id="app"></div><div class="hint" id="cap" style="margin-top:6px;min-height:20px"></div></div></div>
+<div class="card hide" id="nb"><h2>Your notebook</h2><div class="tw"><table><thead><tr><th>Step</th><th>Observation</th><th>Result</th></tr></thead><tbody id="nbody"></tbody></table></div></div>
+<div class="card hide" id="fin"><h2>What you have learned</h2><div class="sum" id="sum"></div><div class="row"><button id="again">Try another one</button></div></div>
+</div><script>
+const $=s=>document.querySelector(s);
+function tubeSVG(f){
+  f=f||{};const liq=f.liq||'none',ppt=f.ppt||[],W=240,H=300;
+  let s=`<svg class="app" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  if(f.flame) s+=`<g><ellipse cx="120" cy="272" rx="14" ry="26" fill="${f.sooty?'#d98a1f':'#5aa6ff'}" opacity=".9"/><ellipse cx="120" cy="278" rx="7" ry="14" fill="${f.sooty?'#f5c24a':'#cfe6ff'}"/>${f.sooty?'<circle cx="112" cy="236" r="5" fill="#333" opacity=".5"/><circle cx="130" cy="226" r="4" fill="#333" opacity=".4"/>':''}<rect x="104" y="288" width="32" height="8" rx="2" fill="#555"/></g>`;
+  s+=`<path d="M82 50 V215 A38 38 0 0 0 158 215 V50" fill="#eef6f8" stroke="#6b8a93" stroke-width="3"/>`;
+  if(liq!=='none') s+=`<path d="M85 112 V215 A35 35 0 0 0 155 215 V112 Z" fill="${liq}" opacity=".85"/>`;
+  ppt.forEach((c,i)=>{const h=18+i*0; s+=`<path d="M86 ${196-i*12} V215 A34 34 0 0 0 154 215 V${196-i*12} Z" fill="${c}" opacity="${ppt.length>1?.75:.95}"/>`});
+  if(f.mirror) s+=`<path d="M86 130 V215 A34 34 0 0 0 154 215 V130" fill="none" stroke="#d8dde0" stroke-width="5"/><path d="M92 140 V210" stroke="#fff" stroke-width="2" opacity=".8"/>`;
+  if(f.gas) for(let i=0;i<7;i++) s+=`<circle cx="${96+i*8}" cy="${150+((i*37)%50)}" r="${3+i%3}" fill="#fff" stroke="#9fb8c0" opacity=".9"><animate attributeName="cy" from="${200-(i*13)%40}" to="110" dur="${1.2+i*.15}s" repeatCount="indefinite"/></circle>`;
+  if(f.fumes) s+=`<path d="M100 48 C90 20 130 20 120 -4" stroke="${f.fumes}" stroke-width="14" fill="none" opacity=".55" stroke-linecap="round"/>`;
+  s+=`<rect x="76" y="44" width="88" height="8" rx="3" fill="#6b8a93"/>`;
+  if(f.lab) s+=`<text x="120" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#14303A">${f.lab}</text>`;
+  return s+'</svg>';
+}
+let i=-1,busy=false,timers=[];
+function play(frames,done){frames.forEach((f,k)=>timers.push(setTimeout(()=>{ $('#app').innerHTML=f.raw||tubeSVG(f); if(f.cap)$('#cap').textContent=f.cap; if(k==frames.length-1)done&&done();},k*1300)));}
+function show(){
+  const s=STEPS[i];$('#prog').style.width=((i+1)/STEPS.length*100)+'%';
+  $('#stepn').textContent='Step '+(i+1)+' of '+STEPS.length;$('#tt').textContent=s.t;
+  $('#say').innerHTML=s.say;$('#why').innerHTML=s.why?'<b>Why we do this:</b> '+s.why:'';$('#why').classList.toggle('hide',!s.why);
+  $('#res').classList.add('hide');$('#go').textContent=s.btn||'Show me';$('#go').disabled=false;$('#nx').disabled=true;$('#pv').disabled=i==0;
+  $('#cap').textContent=s.cap||'';
+  if(s.pre) $('#app').innerHTML=s.pre.raw||tubeSVG(s.pre);
+  if(s.auto) run();
+}
+function run(){
+  const s=STEPS[i];if(busy)return;busy=true;$('#go').disabled=true;
+  const r=s.run();
+  const fin=()=>{busy=false;if(r.res){$('#res').innerHTML=r.res;$('#res').classList.remove('hide');}
+    if(r.row&&!s.done){addRow(r.row);}if(r.rows&&!s.done){r.rows.forEach(addRow);}s.done=true;$('#nx').disabled=false;$('#go').disabled=false;$('#go').textContent='Watch again';
+    if(i==STEPS.length-1)$('#nx').disabled=true; if(r.after)r.after();};
+  if(r.frames&&r.frames.length)play(r.frames,fin);else fin();
+}
+function addRow(r){$('#nb').classList.remove('hide');const tr=document.createElement('tr');tr.innerHTML=r.map(x=>`<td>${x}</td>`).join('');$('#nbody').appendChild(tr);tr.scrollIntoView({block:'nearest'});}
+function nxt(){if(i<STEPS.length-1){i++;show();}}
+function prv(){if(i>0){timers.forEach(clearTimeout);busy=false;i--;show();$('#nx').disabled=false;}}
+function startOver(){timers.forEach(clearTimeout);busy=false;$('#nbody').innerHTML='';$('#nb').classList.add('hide');STEPS.length=0;build();i=-1;nxt();}
+document.addEventListener('DOMContentLoaded',()=>{$('#go').onclick=run;$('#nx').onclick=nxt;$('#pv').onclick=prv;$('#again').onclick=()=>{startOver()};build();nxt();});
+
+
+const f2=v=>v.toFixed(2),f1=v=>v.toFixed(1);
+function bur(level,flask,drip,lab,titr,tcol,dcol){
+  const top=30,bot=250,y=top+(level/50)*(bot-top);
+  let s='<svg class="app" viewBox="0 0 300 340" xmlns="http://www.w3.org/2000/svg">';
+  s+='<rect x="40" y="20" width="10" height="250" fill="#6b8a93"/><rect x="40" y="270" width="80" height="6" rx="2" fill="#6b8a93"/>';
+  s+='<rect x="108" y="24" width="30" height="236" rx="4" fill="#eef6f8" stroke="#6b8a93" stroke-width="2.5"/>';
+  s+='<rect x="111" y="'+y+'" width="24" height="'+(258-y)+'" fill="'+tcol+'" opacity=".9"/>';
+  for(let k=0;k<=50;k+=10){const yy=top+(k/50)*(bot-top);s+='<line x1="108" x2="118" y1="'+yy+'" y2="'+yy+'" stroke="#14303A"/><text x="144" y="'+(yy+4)+'" font-size="11" fill="#14303A">'+k+'</text>';}
+  s+='<rect x="100" y="262" width="46" height="8" rx="2" fill="#E9A23B"/><rect x="119" y="270" width="8" height="26" fill="#eef6f8" stroke="#6b8a93"/>';
+  if(drip)s+='<ellipse cx="123" cy="304" rx="3" ry="5" fill="'+(dcol||tcol)+'"><animate attributeName="cy" values="298;322" dur=".6s" repeatCount="indefinite"/></ellipse>';
+  s+='<path d="M78 332 H168 L150 296 V282 H96 V296 Z" transform="translate(0,-10)" fill="#eef6f8" stroke="#6b8a93" stroke-width="2.5"/>';
+  s+='<path d="M86 330 H160 L146 300 H100 Z" transform="translate(0,-10)" fill="'+flask+'" opacity=".92"/>';
+  s+='<text x="225" y="150" font-size="12" fill="#14303A" text-anchor="middle">'+titr+'</text>';
+  if(lab)s+='<text x="150" y="14" text-anchor="middle" font-size="13" font-weight="700" fill="#14303A">'+lab+'</text>';
+  return s+'</svg>';
+}
+function fin(html){$('#sum').innerHTML=html;$('#fin').classList.remove('hide');$('#fin').scrollIntoView({block:'nearest'});}
+const r05=x=>Math.round(x*20)/20;
+
+function graph(pts,xl,yl,fit,xmax,ymax){ // small scatter + optional line through points
+  const W=330,H=250,L=50,B=40;const X=v=>L+v/xmax*(W-L-14),Y=v=>H-B-v/ymax*(H-B-16);
+  let s='<svg class="app" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg"><rect width="'+W+'" height="'+H+'" fill="#fcfbf7"/>';
+  for(let k=0;k<=5;k++){const xv=xmax*k/5,yv=ymax*k/5;s+='<line x1="'+X(xv)+'" x2="'+X(xv)+'" y1="16" y2="'+(H-B)+'" stroke="#eadfcb"/><line x1="'+L+'" x2="'+(W-14)+'" y1="'+Y(yv)+'" y2="'+Y(yv)+'" stroke="#eadfcb"/><text x="'+X(xv)+'" y="'+(H-B+14)+'" font-size="10" text-anchor="middle" fill="#14303A">'+(+xv.toFixed(2))+'</text><text x="'+(L-5)+'" y="'+(Y(yv)+3)+'" font-size="10" text-anchor="end" fill="#14303A">'+(+yv.toFixed(2))+'</text>';}
+  s+='<path d="M'+L+' 16V'+(H-B)+'H'+(W-14)+'" stroke="#14303A" fill="none" stroke-width="1.5"/><text x="'+((L+W)/2)+'" y="'+(H-6)+'" font-size="11" text-anchor="middle" fill="#14303A">'+xl+'</text><text x="12" y="'+(H/2-10)+'" font-size="11" text-anchor="middle" fill="#14303A" transform="rotate(-90 12 '+(H/2-10)+')">'+yl+'</text>';
+  if(fit)s+='<line x1="'+X(0)+'" y1="'+Y(fit.c)+'" x2="'+X(xmax)+'" y2="'+Y(fit.c+fit.m*xmax)+'" stroke="#C0502F" stroke-width="2"/>';
+  pts.forEach(p=>{const x=X(p[0]),y=Y(p[1]);s+='<path d="M'+(x-4)+' '+(y-4)+'l8 8M'+(x+4)+' '+(y-4)+'l-8 8" stroke="#1F7A74" stroke-width="2"/>';});
+  return s+'</svg>';}
+function lsq(p){const n=p.length,sx=p.reduce((a,q)=>a+q[0],0),sy=p.reduce((a,q)=>a+q[1],0),sxy=p.reduce((a,q)=>a+q[0]*q[1],0),sxx=p.reduce((a,q)=>a+q[0]*q[0],0);const m=(n*sxy-sx*sy)/(n*sxx-sx*sx);return{m,c:(sy-m*sx)/n};}
+const rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI;
+function lbl(x,y,t,ax,ay,anchor){return '<line x1="'+x+'" y1="'+y+'" x2="'+ax+'" y2="'+ay+'" stroke="#8a9ba1" stroke-width="1"/><text x="'+x+'" y="'+(y-4)+'" font-size="11" fill="#14303A" text-anchor="'+(anchor||'middle')+'" font-weight="600">'+t+'</text>';}
+
+const STEPS=[];let rho;
+function galv(x,y,def){const a=def*40;return '<circle cx="'+x+'" cy="'+y+'" r="26" fill="#f8f5ec" stroke="#333" stroke-width="3"/><line x1="'+x+'" y1="'+(y-26)+'" x2="'+x+'" y2="'+(y-20)+'" stroke="#333"/><line x1="'+x+'" y1="'+(y+12)+'" x2="'+(x+22*Math.sin(a*Math.PI/180))+'" y2="'+(y+12-22*Math.cos(a*Math.PI/180))+'" stroke="#C0502F" stroke-width="2"/><circle cx="'+x+'" cy="'+(y+12)+'" r="3" fill="#333"/><text x="'+x+'" y="'+(y-32)+'" font-size="11" text-anchor="middle" fill="#14303A">G (centre zero)</text>';}
+function bridgeSVG(o){ // o:{l, R, X, def}
+  const x0=70,w=540,Y=190;let s='<svg class="app" viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="130" width="640" height="150" rx="6" fill="#c9a26a" stroke="#8a6a3a"/><rect x="20" y="130" width="640" height="14" fill="#b98f55"/>';
+  // copper strips
+  s+='<rect x="30" y="150" width="130" height="14" fill="#c97b3a"/><rect x="'+(x0+w/2-10)+'" y="150" width="20" height="14" fill="#c97b3a" opacity="0"/><rect x="290" y="150" width="100" height="14" fill="#c97b3a"/><rect x="520" y="150" width="130" height="14" fill="#c97b3a"/>';
+  // the wire
+  s+='<rect x="'+x0+'" y="'+(Y)+'" width="'+w+'" height="4" fill="#8aa0aa"/>';
+  for(let c=0;c<=100;c+=10){const px=x0+c/100*w;s+='<line x1="'+px+'" x2="'+px+'" y1="'+(Y+8)+'" y2="'+(Y+18)+'" stroke="#3a2a10"/><text x="'+px+'" y="'+(Y+32)+'" font-size="10" text-anchor="middle" fill="#3a2a10">'+c+'</text>';}
+  s+='<text x="'+(x0+w/2)+'" y="'+(Y+52)+'" font-size="11" text-anchor="middle" fill="#3a2a10">1 m uniform wire (cm)</text>';
+  // resistance box (left gap) and unknown wire (right gap) drawn above
+  s+='<rect x="40" y="40" width="120" height="48" rx="5" fill="#2f4858"/><text x="100" y="60" font-size="11" text-anchor="middle" fill="#fff">Resistance box</text><text x="100" y="78" font-size="14" text-anchor="middle" fill="#ffd34a" font-family="monospace">R = '+o.R.toFixed(1)+' &Omega;</text>';
+  s+='<path d="M290 40 q20 -20 40 0 t40 0 t40 0 t40 0" stroke="#b87333" stroke-width="5" fill="none" transform="translate(0,28)"/><text x="410" y="36" font-size="11" text-anchor="middle" fill="#14303A">Unknown wire X ('+o.L+' cm)</text>';
+  // connecting wires
+  s+='<g fill="none" stroke="#222" stroke-width="2.5"><path d="M100 88 V150"/><path d="M160 64 H200 V150 H290"/><path d="M290 150 V96"/><path d="M450 68 V150 H520"/></g>';
+  // jockey
+  const jx=x0+o.l/100*w;s+='<g><rect x="'+(jx-4)+'" y="'+(Y-60)+'" width="8" height="54" fill="#666"/><polygon points="'+(jx-6)+','+(Y-6)+' '+(jx+6)+','+(Y-6)+' '+jx+','+(Y+2)+'" fill="#222"/><text x="'+jx+'" y="'+(Y-66)+'" font-size="11" text-anchor="middle" fill="#14303A" font-weight="700">jockey</text></g>';
+  s+='<path d="M'+jx+' '+(Y-60)+' V122 H230 V102" fill="none" stroke="#222" stroke-width="2"/>'+galv(230,76,o.def);
+  // cell and switch
+  s+='<rect x="560" y="40" width="70" height="30" rx="5" fill="#444"/><rect x="568" y="46" width="48" height="18" rx="8" fill="#c9a24a"/><text x="592" y="82" font-size="10" text-anchor="middle" fill="#14303A">cell + switch</text>';
+  s+='<path d="M560 55 H540 V150" fill="none" stroke="#b3342a" stroke-width="2.5"/><path d="M630 55 V150" fill="none" stroke="#b3342a" stroke-width="2.5"/>';
+  s+=lbl(80,330,'Metre bridge',90,282,'start');
+  return s+'</svg>';}
+function build(){
+ $('#fin').classList.add('hide');
+ rho=Math.round((2.0+Math.random()*1.8)*10)/10; // ohm per metre
+ const Ls=[20,40,60,80,100];
+ const data=Ls.map(L=>{const X=rho*L/100;const R=Math.max(1,Math.round(X*1.0*2)/2);const l=100*R/(R+X);return{L,X,R,l:Math.round(l*2)/2};});
+ data.forEach(d=>{d.Xm=d.R*(100-d.l)/d.l;});
+ const gp=data.map(d=>[d.L,d.Xm]);const fit=lsq(gp);
+ STEPS.push({t:'The problem',say:'You must find the <b>resistance per unit length</b> of a bare wire. We use a <b>metre bridge</b>. It has a <b>1 m uniform wire</b> stretched along a wooden board. A <b>resistance box</b> R is in the left gap, and the <b>unknown wire X</b> is in the right gap. A <b>galvanometer</b> and a sliding contact called the <b>jockey</b> find the balance point.',
+  why:'When the galvanometer reads zero, no current flows through it. The bridge is <b>balanced</b>, and R &divide; X = l &divide; (100 &minus; l), where l is the length of the metre wire to the left of the jockey.',btn:'Show the bench',pre:{raw:bridgeSVG({l:30,R:5,X:5,L:100,def:-.6})},
+  run:()=>({frames:[{raw:bridgeSVG({l:30,R:5,X:5,L:100,def:-.6}),cap:'The jockey is touching the wire at 30 cm. The galvanometer needle is deflected, so the bridge is not balanced.'}],res:'Look at the <b>galvanometer</b>: the needle sits at the centre (zero) only when the bridge is balanced.'})});
+ STEPS.push({t:'Find the balance point',say:'We put a wire of length <b>'+data[0].L+' cm</b> in the right gap, and set the resistance box to a suitable value. Touch the jockey briefly at different points on the wire. Move it until the galvanometer reads <b>zero</b>.',
+  why:'Touch the jockey for an instant, then lift it. Sliding it along the wire would scratch it and change its thickness. The best balance point is near the <b>middle</b> (about 50 cm), because that is where the percentage error in l is smallest.',
+  run:()=>{const d=data[0];return{frames:[-25,-10,12,-4,0].map((dx,k)=>({raw:bridgeSVG({l:d.l+dx,R:d.R,X:d.X,L:d.L,def:dx==0?0:Math.max(-1,Math.min(1,dx/20))}),cap:k<4?'Sliding the jockey... the needle is '+(dx>0?'one way.':'the other way.'):'Balanced at l = '+d.l.toFixed(1)+' cm. Galvanometer reads zero.'})),row:['Balance point for X = '+d.L+' cm','R = '+d.R.toFixed(1)+' &Omega;; balanced at l = '+d.l.toFixed(1)+' cm.','X = R(100 &minus; l)/l = '+d.Xm.toFixed(2)+' &Omega;'],res:'l = <b>'+d.l.toFixed(1)+' cm</b>.<br>X = R(100 &minus; l) &divide; l = '+d.R.toFixed(1)+' &times; '+(100-d.l).toFixed(1)+' &divide; '+d.l.toFixed(1)+' = <b>'+d.Xm.toFixed(2)+' &Omega;</b>'}}});
+ STEPS.push({t:'Repeat for other lengths',say:'We repeat with wires of length 40, 60, 80 and 100 cm cut from the same reel. For each one we adjust R, find the balance point, and calculate X.',
+  why:'We keep the same wire material and thickness. Only the length changes. The resistance of a wire is proportional to its length, so X should double when L doubles.',
+  run:()=>({frames:data.slice(1).map(d=>({raw:bridgeSVG({l:d.l,R:d.R,X:d.X,L:d.L,def:0}),cap:'L = '+d.L+' cm: balanced at l = '+d.l.toFixed(1)+' cm with R = '+d.R.toFixed(1)+' &Omega;.'})),rows:data.slice(1).map(d=>['Wire length '+d.L+' cm','R = '+d.R.toFixed(1)+' &Omega;; l = '+d.l.toFixed(1)+' cm.','X = '+d.Xm.toFixed(2)+' &Omega;']),res:'All five resistances are in your notebook.'})});
+ STEPS.push({t:'Plot X against L',say:'Plot <b>resistance X</b> (up) against <b>length L</b> (along). Because X is proportional to L, you get a <b>straight line through the origin</b>. The gradient is the <b>resistance per unit length</b>.',
+  why:'A straight line through the origin shows that resistance is directly proportional to length: X = (resistance per cm) &times; L.',btn:'Draw the graph',
+  run:()=>({frames:[{raw:graph(gp,'Length L (cm)','Resistance X (ohms)',{m:fit.m,c:0},100,4.5),cap:'A straight line through the origin.'}],row:['Graph of X against L','Straight line through the origin.','Gradient = '+(fit.m).toFixed(4)+' &Omega;/cm'],res:'Gradient = <b>'+fit.m.toFixed(4)+' &Omega;/cm</b>.'})});
+ STEPS.push({t:'The answer',say:'Resistance per unit length = gradient = <b>'+fit.m.toFixed(4)+' &Omega;/cm</b> = <b>'+(fit.m*100).toFixed(2)+' &Omega;/m</b>.<br>If the diameter d is measured with a micrometer, the <b>resistivity</b> is &rho; = (resistance per unit length) &times; (&pi;d&sup2; / 4).',
+  why:'Resistance depends on the material and the thickness, so resistance per unit length is a property of this particular wire.',btn:'Record',run:()=>({row:['Resistance per unit length','Gradient of X against L','<b>'+(fit.m*100).toFixed(2)+' &Omega;/m</b>'],res:'<b>'+(fit.m*100).toFixed(2)+' &Omega;/m</b>.'})});
+ STEPS.push({t:'What to remember',say:'The wire has a resistance of <b>'+(fit.m*100).toFixed(2)+' &Omega; per metre</b>.',btn:'Finish',run:()=>({after:()=>fin('<ul><li>Balanced metre bridge: R / X = l / (100 &minus; l), so X = R(100 &minus; l) / l.</li><li>Galvanometer reads zero at balance. Tap the jockey; never slide it.</li><li>Aim for a balance point near 50 cm, to keep the error small.</li><li>Resistance is proportional to length, so X against L is a straight line through the origin.</li><li>Common mistakes: swapping l and (100 &minus; l), measuring l from the wrong end, and including the resistance of the connecting wires and contacts.</li></ul>'),res:'Press <b>Try another one</b> for a different wire.'})});
+}
+
+</script></body></html>
