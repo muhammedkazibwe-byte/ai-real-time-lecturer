@@ -146,6 +146,36 @@ LABS = {
         "aim": "Find the enthalpy of solution of ammonium nitrate by calorimetry.",
         "skills": "Q = mcdT, temperature-time graph, extrapolation, sign of enthalpy change.",
     },
+    "Physics: Focal Length of a Converging Lens (optical bench)": {
+        "file": "optics_lens.html", "height": 1750, "levels": SEC,
+        "aim": "Set up a lamp, lens and screen on an optical bench and find the focal length of the lens.",
+        "skills": "Object and image distances, lens formula, 1/v against 1/u graph, sharp image judgement.",
+    },
+    "Physics: Focal Length of a Concave Mirror (optical bench)": {
+        "file": "optics_mirror.html", "height": 1500, "levels": SEC,
+        "aim": "Use an illuminated object to find the radius of curvature and focal length of a concave mirror.",
+        "skills": "Centre of curvature, R = 2f, judging a sharp image, repeat readings.",
+    },
+    "Physics: Refraction, Critical Angle and Prism": {
+        "file": "refraction.html", "height": 2100, "levels": SEC,
+        "aim": "Find the refractive index of glass from a block, a semicircular block and a prism.",
+        "skills": "Snell's law, sin i against sin r, critical angle, total internal reflection, minimum deviation.",
+    },
+    "Physics: Internal Resistance of a Dry Cell": {
+        "file": "internal_resistance.html", "height": 2000, "levels": SEC,
+        "aim": "Measure the e.m.f. and internal resistance of a dry cell with an ammeter, voltmeter and rheostat.",
+        "skills": "Series and parallel meters, V = E - Ir, gradient and intercept, lost volts.",
+    },
+    "Physics: Resistance per Unit Length of a Wire (metre bridge)": {
+        "file": "metre_bridge.html", "height": 1900, "levels": SEC,
+        "aim": "Use a metre bridge to find the resistance of wires of different lengths and the resistance per unit length.",
+        "skills": "Balance point, X = R(100 - l)/l, proportionality, straight line through the origin.",
+    },
+    "Chemistry: Electrolysis (guided)": {
+        "file": "electrolysis.html", "height": 2200, "levels": SEC,
+        "aim": "Electrolyse dilute acid, copper(II) sulphate and brine, and decide what is made at each electrode.",
+        "skills": "Anode and cathode, gas tests, copper refining and plating, discharge rules.",
+    },
     "Biochemistry: Protein Assay & Enzyme Kinetics": {
         "file": "biochemistry.html", "height": 2000, "levels": UNI,
         "aim": "Build a standard curve, measure an unknown protein, and find Km and Vmax.",
