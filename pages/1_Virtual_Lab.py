@@ -57,9 +57,9 @@ LABS = {
         "skills": "The normal, measuring angles correctly, repeating readings, straight-line graph.",
     },
     "Dry Lab: Physics (3D open bench)": {
-        "file": "dry_physics.html", "height": 1050, "levels": SEC,
-        "aim": "Experiment freely on a 3D bench with a pendulum and a spring. Change length, mass and gravity.",
-        "skills": "Testing predictions, controlling variables, comparing measured values with formulae.",
+        "file": "dry_physics.html", "height": 2400, "levels": SEC,
+        "aim": "Meet every O-level physics practical instrument on a 3D bench: rules, vernier, micrometer, balances, springs, lenses, meters, thermometers, ripple tank and more.",
+        "skills": "Reading scales, zero error, parallax, series and parallel meters, ray tracing, heat and wave apparatus, noting readings.",
     },
     "Chemistry: Rates of Reaction (guided)": {
         "file": "rates.html", "height": 1500, "levels": SEC,
