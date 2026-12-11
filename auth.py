@@ -6,6 +6,7 @@ Secrets needed (Streamlit Cloud -> Manage app -> Settings -> Secrets):
     SUPABASE_ANON_KEY = "your-anon-public-key"
 """
 import os
+import re
 
 import streamlit as st
 
@@ -31,6 +32,24 @@ def _pw(password):
     """Let students use any password length. Supabase itself needs 6+ characters,
     so very short passwords get a fixed invisible suffix (the same one every time)."""
     return password if len(password) >= 6 else password + "_nua_pad"
+
+
+def _domain():
+    """Hidden e-mail domain used to turn a username into the address Supabase needs."""
+    return (_cfg("LOGIN_DOMAIN") or "nuascholar.app").strip().lstrip("@")
+
+
+def _slug(username):
+    return re.sub(r"[^a-z0-9._-]", "", username.strip().lower())
+
+
+def _login_email(identifier):
+    """A username becomes username@<hidden domain>. A real e-mail (older accounts) is used as typed."""
+    identifier = identifier.strip()
+    if "@" in identifier:
+        return identifier
+    slug = _slug(identifier)
+    return f"{slug}@{_domain()}" if slug else ""
 
 
 def _client():
@@ -82,25 +101,26 @@ def _finish_login(sb, auth_user):
 
 def _login_form(sb):
     with st.form("login_form"):
-        email = st.text_input("Email")
+        who = st.text_input("Username (or the email you signed up with)")
         password = st.text_input("Password", type="password")
         go = st.form_submit_button("Log in", width="stretch", type="primary")
     if go:
+        email = _login_email(who)
         if not email or not password:
-            st.error("Enter your email and password.")
+            st.error("Enter your username and password.")
             return
         try:
-            res = sb.auth.sign_in_with_password(
-                {"email": email.strip(), "password": _pw(password)}
-            )
+            res = sb.auth.sign_in_with_password({"email": email, "password": _pw(password)})
             _finish_login(sb, res.user)
             st.rerun()
         except Exception as e:
-            msg = str(e)
-            if "confirm" in msg.lower():
-                st.error("Please confirm your email first. Check your inbox.")
+            msg = str(e).lower()
+            if "confirm" in msg:
+                st.error("This account was never confirmed. Ask the administrator to turn off email confirmation.")
+            elif "rate" in msg or "too many" in msg:
+                st.error("Too many tries from this network. Please wait a minute and try again.")
             else:
-                st.error("Login failed. Check your email and password.")
+                st.error("Login failed. Check your username and password.")
 
 
 def _signup_form(sb):
@@ -112,33 +132,59 @@ def _signup_form(sb):
             format_func=lambda k: LEVELS[k],
             horizontal=False,
         )
-        email = st.text_input("Email (parents can use theirs for young learners)")
-        password = st.text_input("Password", type="password")
+        username = st.text_input(
+            "Choose a username", help="Letters, numbers, dot, dash or underscore. No spaces."
+        )
+        password = st.text_input("Password (any length)", type="password")
+        contact = st.text_input("Parent or guardian email (optional)")
         go = st.form_submit_button(
             "Create my account", width="stretch", type="primary"
         )
     st.caption(":material/science: The Virtual Lab is for secondary and university students.")
     if go:
-        if not name.strip() or not email.strip() or not password:
-            st.error("Please fill in your name, email and a password.")
+        slug = _slug(username)
+        if not name.strip() or not slug or not password:
+            st.error("Please fill in your name, a username and a password.")
+            return
+        if slug != username.strip().lower():
+            st.error("The username may only use letters, numbers, dot, dash and underscore.")
             return
         try:
             res = sb.auth.sign_up(
                 {
-                    "email": email.strip(),
+                    "email": f"{slug}@{_domain()}",
                     "password": _pw(password),
-                    "options": {"data": {"full_name": name.strip(), "level": level}},
+                    "options": {
+                        "data": {
+                            "full_name": name.strip(),
+                            "level": level,
+                            "contact_email": contact.strip(),
+                            "username": slug,
+                        }
+                    },
                 }
             )
             if res.session and res.user:
                 _finish_login(sb, res.user)
                 st.rerun()
             else:
-                st.success(
-                    "Account created! Check your email and click the confirmation link, then log in."
+                st.error(
+                    "The account was made but cannot sign in yet: the administrator must turn "
+                    "OFF 'Confirm email' in Supabase (Authentication > Sign In / Providers > Email)."
                 )
         except Exception as e:
-            st.error(f"Could not create the account: {e}")
+            msg = str(e).lower()
+            if "already" in msg or "registered" in msg:
+                st.error("That username is already taken. Please choose another one.")
+            elif "rate" in msg or "too many" in msg:
+                st.error("Too many sign-ups from this network right now. Wait a minute and try again.")
+            elif "invalid" in msg and "email" in msg:
+                st.error(
+                    "Supabase rejected the hidden login address. The administrator should set "
+                    "LOGIN_DOMAIN in the Secrets to a real domain."
+                )
+            else:
+                st.error(f"Could not create the account: {e}")
 
 
 HERO_CSS = """
