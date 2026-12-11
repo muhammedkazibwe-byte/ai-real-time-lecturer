@@ -1,52 +1,987 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
-:root{--ink:#14303A;--teal:#1F7A74;--gold:#E9A23B;--cream:#FAF6EE;--sand:#F1ECDF;--line:#E2DACB}*{box-sizing:border-box}
-body{margin:0;padding:12px;background:var(--cream);color:var(--ink);font:14px/1.45 Inter,Segoe UI,Arial,sans-serif}
-h2{font:600 1.2rem Poppins,Inter,sans-serif;margin:0 0 4px}.sm{font-size:.82rem;color:#5B6F76}
-#wrap{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#dfeaec;touch-action:none}canvas{display:block;width:100%}
-#hud{position:absolute;left:10px;top:10px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:.82rem;min-width:210px}
-#hud b{font-family:monospace}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:12px}
-.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px}.card h3{margin:0 0 6px;font:600 .95rem Poppins,Inter,sans-serif}
-label{display:block;margin-top:6px}input[type=range]{width:100%}select{font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:8px}
-button{font:600 .85rem Inter,sans-serif;border-radius:8px;border:1px solid var(--teal);background:var(--teal);color:#fff;padding:7px 12px;cursor:pointer;margin:6px 6px 0 0}button.alt{background:#fff;color:var(--teal)}
-</style></head><body>
-<h2>Physics Dry Lab: the open bench</h2>
-<p class="sm">Free play. Change anything, release, and watch. Drag to rotate the view, scroll or pinch to zoom. Test what you learnt in the guided labs: does mass change the pendulum period? What happens on the Moon?</p>
-<div id="wrap"><canvas id="c"></canvas><div id="hud"></div></div>
-<div class="grid">
-<div class="card"><h3>Pendulum</h3><label>Length: <b id="Lv"></b> m<input type="range" id="L" min="0.2" max="1.2" step="0.05" value="0.8"></label><label>Bob mass: <b id="Mv"></b> kg<input type="range" id="M" min="0.05" max="1" step="0.05" value="0.2"></label><label>Release angle: <b id="Av"></b>°<input type="range" id="A" min="5" max="60" step="5" value="15"></label></div>
-<div class="card"><h3>Spring and mass</h3><label>Spring constant k: <b id="kv"></b> N/m<input type="range" id="k" min="20" max="200" step="5" value="60"></label><label>Hanging mass: <b id="mv"></b> kg<input type="range" id="m" min="0.1" max="1" step="0.05" value="0.3"></label></div>
-<div class="card"><h3>Planet and time</h3><label>Gravity: <select id="G"><option value="9.8">Earth (9.8)</option><option value="1.6">Moon (1.6)</option><option value="3.7">Mars (3.7)</option><option value="24.8">Jupiter (24.8)</option></select></label><label>Speed: <select id="sp"><option value="1">Normal</option><option value="0.3">Slow motion</option><option value="2">Fast</option></select></label>
-<button onclick="reset()">Release both</button><button class="alt" onclick="paused=!paused">Pause / play</button></div></div>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dry Lab: Physics (O-level apparatus bench)</title>
+<style>
+:root{--ink:#14303A;--lagoon:#1F7A74;--gold:#E9A23B;--terra:#C0502F;--cream:#FAF6EE;--line:#d9d2c3;--muted:#5b6f76;--sand:#f1ebdd}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:var(--ink);font-size:15px}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:0 0 4px} h2{font-size:14px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--lagoon)}
+h3{font-size:16px;margin:0 0 6px}
+.hint{color:var(--muted);font-size:13px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+button,select{font:inherit;max-width:100%}
+button{background:var(--lagoon);color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:600}
+button:hover:not(:disabled){filter:brightness(1.1)} button:disabled{background:#b9c4c6;cursor:not-allowed}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+button.gold{background:var(--gold);color:#3b2a05}
+select{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tab{background:#fff;color:var(--ink);border:1px solid var(--line);padding:8px 12px;border-radius:20px;font-size:13.5px}
+.tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.chip{background:var(--sand);color:var(--ink);border:1px solid var(--line);padding:6px 10px;border-radius:8px;font-size:13px;font-weight:600}
+.chip.on{background:var(--lagoon);color:#fff;border-color:var(--lagoon)}
+.chip.done::after{content:" ✓";color:#7fe0a6}.chip:not(.on).done::after{color:var(--lagoon)}
+.prog{height:6px;background:#eee6d6;border-radius:4px;overflow:hidden;margin:6px 0 4px}.prog i{display:block;height:100%;background:var(--lagoon);width:0;transition:width .3s}
+#stage{position:relative;width:100%;border-radius:10px;overflow:hidden;background:#e9e4d6;border:1px solid var(--line)}
+#gl{display:block;width:100%;touch-action:none;cursor:grab}
+#gl:active{cursor:grabbing}
+#nogl{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;background:#fff6e0;color:#7a5410;font-weight:600}
+#cu{display:block;width:100%;margin-top:10px;border:1px solid var(--line);border-radius:8px;background:#fffdf4}
+#cu.hide{display:none}
+.teach{border-left:4px solid var(--gold);background:#fffaf0}
+.who{display:flex;gap:10px;align-items:center;margin-bottom:6px;font-weight:700}
+.who span{background:var(--ink);color:#fff;border-radius:20px;font-size:11px;padding:2px 9px;letter-spacing:.04em;font-weight:600}
+.say{font-size:15px;line-height:1.5}
+.say ol{margin:6px 0 0 18px;padding:0}.say li{margin:3px 0}
+.why{margin-top:8px;font-size:13.5px;color:#7a5410;background:#fff3d6;border-radius:8px;padding:7px 10px}
+.res{margin-top:10px;padding:9px 11px;border-radius:8px;background:#e8f5ee;border:1px solid #a9d7bd;font-size:14px;line-height:1.55}
+.live{margin-top:10px;padding:9px 11px;border-radius:8px;background:#f2f7f8;border:1px solid #cfe0e3;font-size:14px;line-height:1.55}
+.hide{display:none}
+.ctl{margin:9px 0}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:600;margin-bottom:2px}
+.ctl label b{color:var(--lagoon);font-variant-numeric:tabular-nums}
+.ctl input[type=range]{width:100%;accent-color:var(--lagoon)}
+.ctl select{width:100%}
+table{border-collapse:collapse;width:100%;font-size:13.5px} th,td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top} th{background:var(--sand)}
+.tw{overflow-x:auto}
+.sum li{margin:5px 0}.sum{line-height:1.5}
+.bad{color:var(--terra);font-weight:700}
+</style></head><body><div class="wrap">
+<h1>Dry Lab: Physics, the O-level apparatus bench</h1>
+<div class="hint">Meet every instrument in the O-level physics practical (UNEB 535/2). Pick an instrument, press <b>Show me</b> and your teacher shows how it is read or used. Then move the controls yourself, or press <b>Try another one</b>. Drag the 3D bench to look around.</div>
+<div class="prog"><i id="prog"></i></div><div class="hint" id="progt"></div>
+<div class="tabs" id="tabs"></div><div class="chips" id="chips"></div>
+<div class="grid"><div>
+ <div class="card"><div id="stage"><canvas id="gl"></canvas><div id="nogl">The 3D bench needs an internet connection to load. Please check your connection and reload the page.</div></div>
+ <div class="row"><button class="ghost" id="rv">Reset view</button><span class="hint">Drag to turn, scroll or pinch to zoom</span></div>
+ <canvas id="cu" class="hide"></canvas></div>
+</div><div>
+ <div class="card teach"><div class="who"><span>Your teacher</span> <b id="iname"></b></div>
+  <div class="say" id="say"></div><div class="why" id="why"></div>
+  <div class="row"><button id="show">Show me</button><button class="gold" id="rand">Try another one</button><button class="ghost" id="rec">Record in notebook</button></div>
+  <div class="res hide" id="res"></div></div>
+ <div class="card"><h2>Controls</h2><div id="ctrls"></div><div class="row" id="btns"></div><div class="live" id="live"></div></div>
+</div></div>
+<div class="card hide" id="nb"><h2>Your notebook</h2><div class="tw"><table><thead><tr><th>Apparatus</th><th>What I set or saw</th><th>Reading</th><th>Note</th></tr></thead><tbody id="nbody"></tbody></table></div><div class="row"><button class="ghost" id="nbclr">Clear notebook</button></div></div>
+<div class="card" id="learn"><h2>What you have learned</h2><div class="sum" id="learnb"></div></div>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-var $=function(i){return document.getElementById(i)},cv=$('c'),W=cv.parentNode.clientWidth||800,H=Math.min(520,Math.max(340,W*.6));
-var R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(W,H,false);cv.style.height=H+'px';
-var S=new THREE.Scene();S.background=new THREE.Color(0xdfeaec);var C=new THREE.PerspectiveCamera(45,W/H,.1,50);
-S.add(new THREE.HemisphereLight(0xffffff,0x88a0a4,.85));var dl=new THREE.DirectionalLight(0xffffff,.7);dl.position.set(2,4,3);S.add(dl);
-function box(w,h,d,c,x,y,z){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,roughness:.7}));m.position.set(x,y,z);S.add(m);return m}
-function cyl(r,h,c,x,y,z){var m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,20),new THREE.MeshStandardMaterial({color:c,metalness:.5,roughness:.4}));m.position.set(x,y,z);S.add(m);return m}
-box(3.4,.1,1.4,0x9c7a52,0,-.05,0);cyl(.025,2.1,0x8d989c,-1.4,1.0,0);box(.5,.05,.4,0x6b7a7e,-1.4,.03,0);cyl(.025,2.1,0x8d989c,1.4,1.0,0);box(.5,.05,.4,0x6b7a7e,1.4,.03,0);
-var bar=box(2.8,.04,.04,0x8d989c,0,2.0,0);var PX=-.5,SX=.7,TOP=2.0;
-var bob=new THREE.Mesh(new THREE.SphereGeometry(.07,24,16),new THREE.MeshStandardMaterial({color:0xC0502F,metalness:.3,roughness:.4}));S.add(bob);
-var str=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x14303A}));S.add(str);
-var sp=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x1F7A74}));S.add(sp);
-var ms=new THREE.Mesh(new THREE.BoxGeometry(.18,.12,.18),new THREE.MeshStandardMaterial({color:0x1F7A74,roughness:.5}));S.add(ms);
-var ruler=box(.04,1.0,.01,0xf6dd9a,SX+.3,1.5,0);
-var th,w,y,v,paused=false,tz=null,Tm=null,tt=0,sph={a:.5,e:.25,d:5.2};
-function P(){return{L:+$('L').value,Mb:+$('M').value,A:+$('A').value,k:+$('k').value,m:+$('m').value,g:+$('G').value}}
-function labels(){var p=P();$('Lv').textContent=p.L;$('Mv').textContent=p.Mb;$('Av').textContent=p.A;$('kv').textContent=p.k;$('mv').textContent=p.m}
-function reset(){var p=P();th=p.A*Math.PI/180;w=0;y=p.m*p.g/p.k+.1;v=0;tz=null;Tm=null;tt=0;labels()}
-['L','M','A','k','m','G'].forEach(function(i){$(i).oninput=$(i).onchange=function(){reset()}});
-function step(dt){var p=P(),n=10,h=dt/n;for(var i=0;i<n;i++){var a=-p.g/p.L*Math.sin(th);var old=th;w+=a*h;th+=w*h;if(old<0&&th>=0){if(tz!==null)Tm=tt-tz;tz=tt}
-var ay=p.g-p.k/p.m*y-.15*v;v+=ay*h;y+=v*h;tt+=h}}
-function draw(){var p=P(),px=PX+p.L*Math.sin(th),py=TOP-p.L*Math.cos(th);bob.position.set(px,py,0);str.geometry.setFromPoints([new THREE.Vector3(PX,TOP,0),new THREE.Vector3(px,py,0)]);
-var nat=.35,len=nat+y,pts=[],N=200,coils=14;pts.push(new THREE.Vector3(SX,TOP,0));for(var i=0;i<=N;i++){var u=i/N;pts.push(new THREE.Vector3(SX+.05*Math.sin(u*coils*6.283),TOP-.04-(len-.04)*u,.05*Math.cos(u*coils*6.283)))}sp.geometry.setFromPoints(pts);ms.position.set(SX,TOP-len-.06,0);
-var cx=Math.cos(sph.e),tx=0,ty=1.1;C.position.set(tx+sph.d*cx*Math.sin(sph.a),ty+sph.d*Math.sin(sph.e),sph.d*cx*Math.cos(sph.a));C.lookAt(tx,ty,0);R.render(S,C);
-var T0=2*Math.PI*Math.sqrt(p.L/p.g),Ts=2*Math.PI*Math.sqrt(p.m/p.k);$('hud').innerHTML='<b>Pendulum</b><br>Measured period T: <b>'+(Tm?Tm.toFixed(2)+' s':'timing...')+'</b><br>Formula 2π√(L/g): <b>'+T0.toFixed(2)+' s</b><br><b>Spring</b><br>Extension at rest (mg/k): <b>'+(p.m*p.g/p.k*100).toFixed(1)+' cm</b><br>Period 2π√(m/k): <b>'+Ts.toFixed(2)+' s</b>'}
-reset();var last=performance.now();(function loop(n){var dt=Math.min((n-last)/1000,.05)*(+$('sp').value);last=n;if(!paused)step(dt);draw();requestAnimationFrame(loop)})(last);
-var dn=false,lx,ly,pd={};cv.addEventListener('pointerdown',function(e){pd[e.pointerId]=[e.clientX,e.clientY];dn=true;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointerup',function(e){delete pd[e.pointerId];dn=false});
-cv.addEventListener('pointermove',function(e){var ids=Object.keys(pd);if(ids.length==2&&pd[e.pointerId]){var o=ids.filter(function(i){return i!=e.pointerId})[0],a=pd[o],b=pd[e.pointerId],d0=Math.hypot(a[0]-b[0],a[1]-b[1]);pd[e.pointerId]=[e.clientX,e.clientY];b=pd[e.pointerId];sph.d=Math.max(2.5,Math.min(8,sph.d*d0/Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))));return}
-if(!dn)return;sph.a-=(e.clientX-lx)*.008;sph.e=Math.max(.02,Math.min(1.4,sph.e+(e.clientY-ly)*.008));lx=e.clientX;ly=e.clientY});
-cv.addEventListener('wheel',function(e){e.preventDefault();sph.d=Math.max(2.5,Math.min(8,sph.d+e.deltaY*.004))},{passive:false});
-reset();
+
+'use strict';
+const $=s=>document.querySelector(s);
+const fx=(x,d=1)=>Number(x).toFixed(d);
+const rnd=(a,b,st)=>{st=st||1;const n=Math.round((b-a)/st);return +(a+Math.floor(Math.random()*(n+1))*st).toFixed(6)};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const dec=st=>{const s=String(st);return s.includes('.')?s.split('.')[1].length:0};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const D2R=Math.PI/180;
+const CATS=[['meas','Measurement','📏'],['mech','Mechanics & matter','⚖️'],['light','Light & optics','🔦'],['elec','Electricity & magnetism','⚡'],['heat','Heat & waves','🔥']];
+const INST=[];function add(o){INST.push(o)}
+let renderer,scene,camera,root,cur=null,S={},cam={th:0,ph:.9,r:60,t:null},clock=0,tw=null,demoT=null,notes=[],tried=new Set(),lastLive='',catSel='meas',hasGL=false;
+/* ---------- 3D helpers ---------- */
+function M(c,o){o=Object.assign({},o||{});if(o.metalness!=null)o.metalness=Math.min(o.metalness,.2);return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.05},o))}
+function box(w,h,d,c,x,y,z,p,o){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),(c&&c.isMaterial)||Array.isArray(c)?c:M(c,o));m.position.set(x||0,y||0,z||0);(p||root).add(m);return m}
+function cyl(rt,rb,h,c,x,y,z,p,o,seg){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||32),c&&c.isMaterial?c:M(c,o));m.position.set(x||0,y||0,z||0);(p||root).add(m);return m}
+function sph(r,c,x,y,z,p,o){const m=new THREE.Mesh(new THREE.SphereGeometry(r,28,20),c&&c.isMaterial?c:M(c,o));m.position.set(x||0,y||0,z||0);(p||root).add(m);return m}
+function grp(x,y,z,p){const g=new THREE.Group();g.position.set(x||0,y||0,z||0);(p||root).add(g);return g}
+function GLASS(op){return new THREE.MeshStandardMaterial({color:0xbfe3ee,transparent:true,opacity:op||.28,roughness:.05,metalness:0,depthWrite:false,side:THREE.DoubleSide})}
+function LIT(c){return new THREE.MeshBasicMaterial({color:c})}
+function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');draw(x,w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;t.cx=x;t.cv=c;return t}
+function retex(t,draw){draw(t.cx,t.cv.width,t.cv.height);t.needsUpdate=true}
+function label(txt,x,y,z,s,p,col){const c=document.createElement('canvas'),g=c.getContext('2d');g.font='bold 40px sans-serif';const tw_=Math.ceil(g.measureText(txt).width)+24;c.width=tw_;c.height=64;g.font='bold 40px sans-serif';g.fillStyle='rgba(255,255,255,.88)';g.fillRect(0,6,tw_,52);g.fillStyle=col||'#14303A';g.textBaseline='middle';g.fillText(txt,12,33);const t=new THREE.CanvasTexture(c);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));sp.scale.set(s*tw_/64,s,1);sp.position.set(x,y,z);sp.renderOrder=10;(p||root).add(sp);return sp}
+function bar(a,b,w,col,p,h,o){const dx=b[0]-a[0],dz=b[2]-a[2],dy=(b[1]||0)-(a[1]||0);const L=Math.hypot(dx,dz,dy)||.001;const m=new THREE.Mesh(new THREE.BoxGeometry(L,h||.12,w),(o&&o.mat)||LIT(col));m.position.set((a[0]+b[0])/2,((a[1]||0)+(b[1]||0))/2,(a[2]+b[2])/2);m.rotation.y=Math.atan2(-dz,Math.hypot(dx,dy));m.rotation.z=Math.atan2(dy,Math.hypot(dx,dz));(p||root).add(m);return m}
+function dashed(a,b,w,col,p,n){n=n||14;for(let i=0;i<n;i+=2){const t0=i/n,t1=Math.min(1,(i+1)/n);bar([a[0]+(b[0]-a[0])*t0,a[1]+(b[1]-a[1])*t0,a[2]+(b[2]-a[2])*t0],[a[0]+(b[0]-a[0])*t1,a[1]+(b[1]-a[1])*t1,a[2]+(b[2]-a[2])*t1],w,col,p)}}
+function clr(g){g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&!o.material.keep){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose())}});g.clear()}
+function tube(pts,r,col,p){const c=new THREE.CatmullRomCurve3(pts.map(a=>new THREE.Vector3(a[0],a[1],a[2])),false,'catmullrom',0);const m=new THREE.Mesh(new THREE.TubeGeometry(c,Math.max(8,pts.length*10),r,8,false),M(col));(p||root).add(m);return m}
+/* ruler: len cm, 1 unit = 1 cm. returns group; texture ticks along +x */
+function rulerTex(cm,ppc,o){o=o||{};const w=Math.round(cm*ppc),h=Math.round(3*ppc*(o.hh||1));return tex(w,h,(x,W,H)=>{x.fillStyle=o.bg||'#f3e2a0';x.fillRect(0,0,W,H);x.strokeStyle='#222';x.fillStyle='#222';x.lineWidth=Math.max(1,ppc/18);x.font='bold '+Math.round(ppc*.62)+'px sans-serif';x.textAlign='center';
+ const y0=o.top?0:H,sg=o.top?1:-1,s0=o.start||0;
+ for(let i=0;i<=cm*10;i++){const X=i/10*ppc;const mm=i%10,five=i%5==0;const L=(mm==0?.5:five?.36:.22)*H;x.beginPath();x.moveTo(X,y0);x.lineTo(X,y0+sg*L);x.stroke();if(mm==0&&(!o.every||(i/10)%o.every==0)){x.fillText(String(s0+i/10),clamp(X,ppc*.3,W-ppc*.3),o.top?H*.5+ppc*.55:H*.5-ppc*.2)}}
+ x.fillStyle='#555';x.font=Math.round(ppc*.42)+'px sans-serif';x.textAlign='right';x.fillText(o.unit||'cm',W-6,o.top?H-6:ppc*.5)})}
+function ruler(len,wd,ppc,p,x,y,z,o){const t=rulerTex(len,ppc,o);t.minFilter=THREE.LinearFilter;const mt=new THREE.MeshStandardMaterial({map:t,roughness:.5});const side=M(0xcfb870);const m=new THREE.Mesh(new THREE.BoxGeometry(len,.3,wd),[side,side,mt,side,side,side]);m.position.set(x+len/2,y,z);(p||root).add(m);return m}
+/* analog dial */
+function dial(x,w,h,o){x.fillStyle='#fffdf4';x.fillRect(0,0,w,h);const cx=w/2,cy=h*.9,R=h*.74,a0=-55*D2R,a1=55*D2R,th=v=>-Math.PI/2+a0+(a1-a0)*v/o.max;
+ x.strokeStyle='#222';x.fillStyle='#222';x.lineWidth=Math.max(1.5,h/110);x.beginPath();x.arc(cx,cy,R,th(0),th(o.max));x.stroke();
+ const n=Math.round(o.max/o.minor);x.font='bold '+Math.round(h*.085)+'px sans-serif';x.textAlign='center';x.textBaseline='middle';
+ for(let i=0;i<=n;i++){const v=i*o.minor,a=th(v),mj=Math.abs(v/o.major-Math.round(v/o.major))<1e-6,r2=R-(mj?h*.09:h*.045);x.beginPath();x.moveTo(cx+Math.cos(a)*R,cy+Math.sin(a)*R);x.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);x.stroke();if(mj)x.fillText((o.lab?o.lab(v):+v.toFixed(3)),cx+Math.cos(a)*(R-h*.17),cy+Math.sin(a)*(R-h*.17))}
+ x.font='bold '+Math.round(h*.2)+'px sans-serif';x.fillText(o.unit,cx,h*.5);x.font=Math.round(h*.07)+'px sans-serif';x.fillStyle='#555';if(o.sub)x.fillText(o.sub,cx,h*.64);
+ const a=th(clamp(o.val,-.04*o.max,1.1*o.max));x.strokeStyle='#c0262d';x.lineWidth=Math.max(2,h/60);x.beginPath();x.moveTo(cx-Math.cos(a)*h*.08,cy-Math.sin(a)*h*.08);x.lineTo(cx+Math.cos(a)*(R-h*.02),cy+Math.sin(a)*(R-h*.02));x.stroke();x.fillStyle='#222';x.beginPath();x.arc(cx,cy,h*.035,0,7);x.fill()}
+function meter3D(p,x,y,z,w,o){const g=grp(x,y,z,p);box(w,w*.8,w*.45,0x2a2f33,0,0,0,g);const t=tex(300,240,(c,W,H)=>dial(c,W,H,Object.assign({val:0},o)));const f=new THREE.Mesh(new THREE.PlaneGeometry(w*.86,w*.66),new THREE.MeshBasicMaterial({map:t}));f.position.set(0,w*.02,w*.226);g.add(f);
+ [-.3,.3].forEach((k,i)=>{cyl(w*.06,w*.06,w*.1,i?0xc0262d:0x111111,k*w,-w*.34,w*.2,g).rotation.x=Math.PI/2});
+ g.userData={t,o,set:v=>{if(Math.abs((g.userData.v||0)-v)>1e-9||g.userData.v===undefined){g.userData.v=v;retex(t,(c,W,H)=>dial(c,W,H,Object.assign({},o,{val:v})))}}};return g}
+/* graph on 2D canvas */
+function graph(x,w,h,pts,o){x.fillStyle='#fffdf4';x.fillRect(0,0,w,h);const L=52,B=34,T=14,R=14,pw=w-L-R,ph=h-B-T;x.strokeStyle='#222';x.fillStyle='#222';x.lineWidth=1.2;x.font='11px sans-serif';
+ x.beginPath();x.moveTo(L,T);x.lineTo(L,T+ph);x.lineTo(L+pw,T+ph);x.stroke();
+ for(let i=0;i<=5;i++){const X=L+pw*i/5,Y=T+ph-ph*i/5;x.strokeStyle='#e6dfcc';x.beginPath();x.moveTo(X,T);x.lineTo(X,T+ph);x.moveTo(L,Y);x.lineTo(L+pw,Y);x.stroke();x.fillStyle='#444';x.textAlign='center';x.fillText(fx(o.xm*i/5,o.xd??1),X,T+ph+13);x.textAlign='right';x.fillText(fx(o.ym*i/5,o.yd??1),L-5,Y+4)}
+ x.fillStyle='#14303A';x.font='bold 12px sans-serif';x.textAlign='center';x.fillText(o.xl,L+pw/2,h-4);x.save();x.translate(12,T+ph/2);x.rotate(-Math.PI/2);x.fillText(o.yl,0,0);x.restore();
+ const X=v=>L+pw*v/o.xm,Y=v=>T+ph-ph*v/o.ym;
+ if(pts.length>=2){let a,b;if(o.origin){let sxy=0,sxx=0;pts.forEach(p=>{sxy+=p[0]*p[1];sxx+=p[0]*p[0]});a=0;b=sxy/sxx}else{const n=pts.length;let sx=0,sy=0,sxy=0,sxx=0;pts.forEach(p=>{sx+=p[0];sy+=p[1];sxy+=p[0]*p[1];sxx+=p[0]*p[0]});b=(n*sxy-sx*sy)/(n*sxx-sx*sx);a=(sy-b*sx)/n}
+  x.strokeStyle='#1F7A74';x.lineWidth=2;x.beginPath();x.moveTo(X(0),Y(a));x.lineTo(X(o.xm),Y(a+b*o.xm));x.stroke();o.slope=b}
+ x.strokeStyle='#C0502F';x.lineWidth=2;pts.forEach(p=>{x.beginPath();x.moveTo(X(p[0])-4,Y(p[1])-4);x.lineTo(X(p[0])+4,Y(p[1])+4);x.moveTo(X(p[0])+4,Y(p[1])-4);x.lineTo(X(p[0])-4,Y(p[1])+4);x.stroke()});
+ if(!pts.length){x.fillStyle='#7a8a90';x.textAlign='center';x.font='13px sans-serif';x.fillText('Press "Record in notebook" to plot each reading here',L+pw/2,T+ph/2)}}
+/* ---------- engine ---------- */
+function initGL(){
+ if(typeof THREE==='undefined'){$('#nogl').style.display='flex';return}
+ try{renderer=new THREE.WebGLRenderer({canvas:$('#gl'),antialias:true})}catch(e){$('#nogl').style.display='flex';return}
+ hasGL=true;renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+ scene=new THREE.Scene();scene.background=new THREE.Color(0xe9e4d6);camera=new THREE.PerspectiveCamera(38,1.4,.1,3000);cam.t=new THREE.Vector3();
+ scene.add(new THREE.HemisphereLight(0xffffff,0x9a8e72,.7));const d=new THREE.DirectionalLight(0xffffff,.5);d.position.set(60,120,80);scene.add(d);
+ const tb=new THREE.Mesh(new THREE.BoxGeometry(520,2,360),M(0xc4a67a,{roughness:.9}));tb.position.y=-1.01;scene.add(tb);
+ const cv=$('#gl');let pts=new Map(),pd=0;
+ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size==2){const a=[...pts.values()];pd=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}});
+ cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const o=pts.get(e.pointerId);if(pts.size==1){cam.th-=(e.clientX-o[0])*.008;cam.ph=clamp(cam.ph-(e.clientY-o[1])*.008,.08,1.5)}
+  pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size==2){const a=[...pts.values()],d2=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(pd)cam.r=clamp(cam.r*pd/d2,6,400);pd=d2}});
+ const up=e=>{pts.delete(e.pointerId);pd=0};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ cv.addEventListener('wheel',e=>{e.preventDefault();cam.r=clamp(cam.r*(1+e.deltaY*.0012),6,400)},{passive:false});
+ resize();addEventListener('resize',resize);
+}
+function resize(){const st=$('#stage');const w=st.clientWidth,h=innerWidth<700?300:430;if(hasGL){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}$('#gl').style.height=h+'px';drawClose(true)}
+function applyCam(){const sp=Math.sin(cam.ph);camera.position.set(cam.t.x+cam.r*sp*Math.sin(cam.th),cam.t.y+cam.r*Math.cos(cam.ph),cam.t.z+cam.r*sp*Math.cos(cam.th));camera.lookAt(cam.t)}
+function setCam(){const c=cur.cam||{};cam.r=c.r||60;cam.th=c.th||0;cam.ph=c.ph||.9;const t=c.t||[0,0,0];if(cam.t)cam.t.set(t[0],t[1],t[2])}
+function selectInst(i){
+ if(demoT){clearTimeout(demoT);demoT=null}tw=null;cur=INST[i];S={o:{}};
+ if(hasGL){if(root){scene.remove(root);clr(root)}root=new THREE.Group();scene.add(root)}
+ (cur.ctrls||[]).forEach(c=>S[c.k]=c.v);cur.init&&cur.init(S);
+ if(hasGL){cur.build(S);setCam()}
+ buildUI();syncAll();hideRes();lastLive='';
+ $('#nbody').dataset.x='';
+}
+function buildUI(){
+ $('#iname').textContent=cur.name;
+ $('#say').innerHTML='<div>'+cur.does+'</div><ol>'+cur.how.map(h=>'<li>'+h+'</li>').join('')+'</ol>';
+ $('#why').innerHTML='<b>Why we do this:</b> '+cur.why;
+ const C=$('#ctrls');C.innerHTML='';
+ (cur.ctrls||[]).forEach(c=>{const d=document.createElement('div');d.className='ctl';
+  if(c.opts){d.innerHTML=`<label>${c.l}</label><select id="c_${c.k}">${c.opts.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select>`;
+   C.appendChild(d);d.querySelector('select').onchange=e=>{const v=e.target.value;S[c.k]=typeof c.v==='number'?+v:v;cur.onchg&&cur.onchg(S,c.k)}}
+  else{d.innerHTML=`<label>${c.l}<b id="v_${c.k}"></b></label><input type="range" id="c_${c.k}" min="${c.min}" max="${c.max}" step="${c.step}">`;
+   C.appendChild(d);d.querySelector('input').oninput=e=>{S[c.k]=+e.target.value;tw=null;cur.onchg&&cur.onchg(S,c.k);syncAll()}}});
+ const B=$('#btns');B.innerHTML='';(cur.btns||[]).forEach(b=>{const e=document.createElement('button');e.className='ghost';e.textContent=b.l;e.onclick=()=>{b.fn(S);syncAll()};B.appendChild(e)});
+ const cu=$('#cu');cu.classList.toggle('hide',!cur.close);if(cur.close){cu.style.height=cur.close.h+'px'}
+ $('#learnb').innerHTML='<ul>'+cur.learn.map(x=>'<li>'+x+'</li>').join('')+'</ul><b>Common mistakes</b><ul>'+cur.mist.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+ document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',+c.dataset.i===INST.indexOf(cur)));
+ resize();
+}
+function syncAll(){(cur.ctrls||[]).forEach(c=>{const e=$('#c_'+c.k);if(!e)return;if(c.opts){if(e.value!=String(S[c.k]))e.value=S[c.k]}else{e.value=S[c.k];const v=$('#v_'+c.k);const d=dec(c.step);v.textContent=' '+(c.fmt?c.fmt(S[c.k]):fx(S[c.k],d))+(c.u?' '+c.u:'')}})}
+function hideRes(){$('#res').classList.add('hide')}
+function showRes(h){$('#res').innerHTML=h;$('#res').classList.remove('hide')}
+function mark(){tried.add(cur.name);const c=document.querySelector('.chip.on');if(c)c.classList.add('done');const n=INST.length;$('#prog').style.width=(tried.size/n*100)+'%';$('#progt').textContent='Instruments explored: '+tried.size+' of '+n}
+function tweenTo(to,dur,done){const from={};for(const k in to)if(typeof to[k]==='number'&&typeof S[k]==='number')from[k]=S[k];else S[k]=to[k];tw={from,to,t:0,dur,done}}
+function doShow(){
+ mark();if(demoT){clearTimeout(demoT);demoT=null}hideRes();const seq=Array.isArray(cur.demo)?cur.demo:[cur.demo];let i=0;
+ const step=()=>{if(i>=seq.length){const r=cur.read(S);showRes('<b>Teacher shows the working:</b><br>'+(cur.work?cur.work(S):r.html));return}
+  const s=seq[i++];cur.onchg&&cur.onchg(S,'demo');tweenTo(typeof s==='function'?s(S):s,1.3,()=>{demoT=setTimeout(step,i<seq.length?900:100)})};
+ cur.pre&&cur.pre(S);if(cur.custom){cur.custom(S,h=>showRes('<b>Teacher shows the working:</b><br>'+h));return}step()}
+function doRand(){mark();if(demoT){clearTimeout(demoT);demoT=null}tw=null;cur.rand(S);syncAll();hideRes();showRes('New problem. Take your own reading, then press <b>Record in notebook</b>. Press <b>Show me</b> if you want me to do it with you.')}
+function doRec(){mark();const r=cur.read(S);if(!r||!r.row)return;const key=cur.name+r.row.join('|');if(notes.includes(key))return;notes.push(key);const tr=document.createElement('tr');tr.innerHTML='<td>'+cur.name+'</td>'+r.row.map(x=>'<td>'+x+'</td>').join('');$('#nbody').appendChild(tr);$('#nb').classList.remove('hide');cur.onrec&&cur.onrec(S);tr.scrollIntoView({block:'nearest'})}
+function drawClose(force){if(!cur||!cur.close)return;const cu=$('#cu');const dpr=Math.min(devicePixelRatio||1,2),w=cu.clientWidth,h=cur.close.h;if(!w)return;if(cu.width!==Math.round(w*dpr)||cu.height!==Math.round(h*dpr)){cu.width=Math.round(w*dpr);cu.height=Math.round(h*dpr)}
+ const x=cu.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);cur.close.draw(x,w,h,S)}
+function tick(){requestAnimationFrame(tick);const dt=Math.min(.05,(performance.now()-(tick.l||performance.now()))/1000);tick.l=performance.now();clock+=dt;if(!cur)return;
+ if(tw){tw.t+=dt;const k=clamp(tw.t/tw.dur,0,1),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;for(const q in tw.from)S[q]=tw.from[q]+(tw.to[q]-tw.from[q])*e;for(const q in tw.to)if(!(q in tw.from))S[q]=tw.to[q];syncAll();if(k>=1){const d=tw.done;for(const q in tw.from)S[q]=tw.to[q];syncAll();tw=null;d&&d()}}
+ cur.upd&&cur.upd(S,dt,clock);
+ if(hasGL){applyCam();renderer.render(scene,camera)}
+ const r=cur.read(S);const h=r.html;if(h!==lastLive){$('#live').innerHTML=h;lastLive=h}
+ drawClose();}
+function buildNav(){
+ $('#tabs').innerHTML=CATS.map(c=>`<button class="tab${c[0]===catSel?' on':''}" data-c="${c[0]}">${c[2]} ${c[1]}</button>`).join('');
+ $('#chips').innerHTML=INST.map((o,i)=>o.cat===catSel?`<button class="chip" data-i="${i}">${o.short||o.name}</button>`:'').join('');
+ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{catSel=b.dataset.c;buildNav();selectInst(INST.findIndex(o=>o.cat===catSel))});
+ document.querySelectorAll('.chip').forEach(b=>{b.onclick=()=>selectInst(+b.dataset.i);if(tried.has(INST[+b.dataset.i].name))b.classList.add('done')});
+ if(cur)document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',+c.dataset.i===INST.indexOf(cur)));
+}
+
+/* ===== 1. MEASUREMENT ===== */
+add({cat:'meas',name:'Metre rule & half-metre rule',short:'Metre rule',
+ does:'The metre rule measures length and distance. Its smallest division is 1 mm, which is 0.1 cm, so we read to the nearest 0.1 cm.',
+ how:['Put the rule right beside the object, with the edge of the rule touching it.','Look straight down at each end, so your eye is directly above the mark (no parallax).','Read the left end and the right end, then subtract: length = right − left.'],
+ why:'Starting from a clear mark such as 1.0 cm and subtracting avoids errors from a worn or damaged zero end.',
+ ctrls:[{k:'len',l:'Length of the block',min:2,max:18,step:.1,v:7.4,u:'cm'},{k:'off',l:'Where the left end of the block sits',min:0,max:6,step:.1,v:1.0,u:'cm'}],
+ cam:{r:62,th:0,ph:.5,t:[25,0,-1]},
+ build(S){ruler(50,3,40,root,0,.15,0,{top:true});S.o.b=box(1,2,3,0x9c6b3c,0,1.2,-3.4);},
+ upd(S){S.o.b.scale.x=S.len;S.o.b.position.x=S.off+S.len/2},
+ read(S){const l=S.off,r=+(S.off+S.len).toFixed(1);return{html:`Left end at <b>${fx(l)}</b> cm, right end at <b>${fx(r)}</b> cm<br>Length = ${fx(r)} − ${fx(l)} = <b>${fx(S.len)} cm</b>`,row:[`Left ${fx(l)} cm, right ${fx(r)} cm`,fx(S.len)+' cm','Subtract the two readings']}},
+ close:{h:130,draw(x,w,h,S){const a=S.off-1.2,b=S.off+S.len+1.2,sc=w/(b-a),X=v=>(v-a)*sc;x.fillStyle='#f3e2a0';x.fillRect(0,h*.45,w,h*.55);x.strokeStyle='#222';x.fillStyle='#222';x.font='bold 13px sans-serif';x.textAlign='center';
+  for(let i=Math.ceil(a*10);i<=b*10;i++){const v=i/10,m=i%10==0,f=i%5==0;x.beginPath();x.moveTo(X(v),h*.45);x.lineTo(X(v),h*.45+(m?30:f?22:14));x.stroke();if(m)x.fillText(Math.round(v),X(v),h*.45+46)}
+  x.fillStyle='#9c6b3c';x.fillRect(X(S.off),h*.12,S.len*sc,h*.33);x.strokeStyle='#C0502F';x.setLineDash([4,3]);[S.off,S.off+S.len].forEach(v=>{x.beginPath();x.moveTo(X(v),h*.12);x.lineTo(X(v),h*.9);x.stroke()});x.setLineDash([]);
+  x.fillStyle='#fff';x.font='bold 12px sans-serif';x.fillText('block',X(S.off+S.len/2),h*.33)}},
+ demo:{off:1.0,len:6.3},rand(S){S.len=rnd(2,18,.1);S.off=rnd(0,6,.1)},
+ learn:['A metre rule reads to the nearest 0.1 cm (1 mm). Write readings as 7.4 cm, not 7 cm.','Subtract the two end readings to get the length.','Read with your eye directly above the mark.'],
+ mist:['Reading at an angle (parallax) makes the mark look shifted.','Using a broken zero end without noticing it.','Forgetting the unit.']});
+
+add({cat:'meas',name:'Vernier callipers',short:'Vernier callipers',
+ does:'Vernier callipers measure diameters and depths to <b>0.01 cm</b>. The main scale gives whole millimetres and the sliding vernier scale gives the next two decimals.',
+ how:['Close the jaws first and read the zero error (it should be 0.00).','Grip the object gently between the jaws and read the main scale just before the vernier zero.','Find the vernier line that lines up exactly with a main scale line. That line number × 0.01 cm is added.'],
+ why:'The vernier has 10 divisions in the length of 9 main divisions, so each vernier step is 0.01 cm shorter. The matching line tells us the extra hundredths.',
+ ctrls:[{k:'d',l:'Diameter of the rod',min:.5,max:7,step:.01,v:2.37,u:'cm'},{k:'z',l:'Zero error of this instrument',min:-.03,max:.03,step:.01,v:0,u:'cm',fmt:v=>(v>0?'+':'')+fx(v,2)}],
+ btns:[{l:'Close the jaws (check zero)',fn:S=>S.chk=1},{l:'Put the rod back',fn:S=>S.chk=0}],
+ cam:{r:34,th:0,ph:.55,t:[8,0,2]},
+ init(S){S.chk=0},
+ build(S){const t=rulerTex(17,60,{hh:.6,bg:'#d9dde0',every:1});const mt=new THREE.MeshStandardMaterial({map:t,metalness:.3,roughness:.4});const side=M(0xb8bdc2,{metalness:.5});
+  const bm=new THREE.Mesh(new THREE.BoxGeometry(17,.5,1.3),[side,side,mt,side,side,side]);bm.position.set(8.5,.5,-.65);root.add(bm);
+  box(17,.5,1.3,M(0xb8bdc2,{metalness:.5}),8.5,.45,.65);
+  box(.5,.5,5,M(0xb8bdc2,{metalness:.5}),-.25,.5,2.7);
+  const sl=grp(0,0,0);S.o.sl=sl;box(3.4,.7,1.6,M(0x9aa3aa,{metalness:.5}),1.7,.8,.8,sl);box(.5,.5,5,M(0xb8bdc2,{metalness:.5}),.25,.5,2.7,sl);
+  const vt=tex(120,70,(c,W,H)=>{c.fillStyle='#f4f6f7';c.fillRect(0,0,W,H);c.fillStyle='#111';c.strokeStyle='#111';c.lineWidth=1.5;c.font='bold 13px sans-serif';c.textAlign='center';for(let i=0;i<=10;i++){const X=i*9+4;c.beginPath();c.moveTo(X,H);c.lineTo(X,H-(i%5==0?36:24));c.stroke();if(i%5==0)c.fillText(i,X,H-40)}});
+  const vp=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.7),new THREE.MeshBasicMaterial({map:vt}));vp.rotation.x=-Math.PI/2;vp.position.set(.65+.02,1.16,.36);sl.add(vp);
+  S.o.rod=cyl(1,1,2.6,0xb5651d,0,1.3,3.3);S.o.sl.position.x=0},
+ upd(S){const r=S.chk?S.z:S.d+S.z;S.o.sl.position.x=Math.max(0,r);S.o.rod.visible=!S.chk;S.o.rod.scale.set(S.d/2,1,S.d/2);S.o.rod.position.x=S.d/2},
+ read(S){const rd=Math.round(((S.chk?0:S.d)+S.z)*100)/100;const c=Math.round(rd*100),main=Math.floor(Math.max(c,0)/10)/10,n=((c%10)+10)%10;
+  if(S.chk)return{html:`Jaws closed: the instrument reads <b>${fx(rd,2)} cm</b>. That is the <b>zero error</b> (${S.z==0?'none':(S.z>0?'positive':'negative')}).`,row:['Jaws closed','Zero error '+fx(S.z,2)+' cm','Subtract this from every reading']};
+  const cor=Math.round((rd-S.z)*100)/100;return{html:`Main scale: <b>${fx(main,1)} cm</b><br>Vernier line matching: <b>${n}</b> → ${n} × 0.01 = ${fx(n*.01,2)} cm<br>Reading = ${fx(rd,2)} cm${S.z?`<br>Zero error ${S.z>0?'+':''}${fx(S.z,2)} → corrected = <b>${fx(cor,2)} cm</b>`:''}`,row:[`Main ${fx(main,1)} + vernier ${n}×0.01`+(S.z?`, zero error ${fx(S.z,2)}`:''),fx(cor,2)+' cm','Reading '+fx(rd,2)+' minus zero error']}},
+ close:{h:170,draw(x,w,h,S){const r=(S.chk?0:S.d)+S.z,a=r-1.4,b=r+1.6,sc=w/(b-a),X=v=>(v-a)*sc;x.fillStyle='#d9dde0';x.fillRect(0,10,w,70);x.fillStyle='#f4f6f7';x.fillRect(X(r)-4,84,w,70);x.strokeStyle='#111';x.fillStyle='#111';x.lineWidth=1.3;x.font='bold 12px sans-serif';x.textAlign='center';
+  for(let i=Math.ceil(a*10);i<=b*10;i++){const v=i/10;x.beginPath();x.moveTo(X(v),80);x.lineTo(X(v),80-(i%10==0?32:i%5==0?24:16));x.stroke();if(i%10==0)x.fillText(Math.round(v),X(v),30)}
+  const c=Math.round(r*100),n=((c%10)+10)%10;for(let i=0;i<=10;i++){const v=r+i*.09;x.strokeStyle=(i==n)?'#C0502F':'#111';x.lineWidth=(i==n)?2.6:1.3;x.beginPath();x.moveTo(X(v),84);x.lineTo(X(v),84+(i%5==0?34:22));x.stroke();x.fillStyle=(i==n)?'#C0502F':'#111';if(i%5==0||i==n)x.fillText(i,X(v),84+48)}
+  x.strokeStyle='#C0502F';x.setLineDash([3,3]);x.lineWidth=1.5;const vm=r+n*.09;x.beginPath();x.moveTo(X(vm),10);x.lineTo(X(vm),140);x.stroke();x.setLineDash([]);x.fillStyle='#555';x.font='11px sans-serif';x.textAlign='left';x.fillText('main scale (cm)',6,22);x.fillText('vernier scale',6,160)}},
+ demo:[{chk:1,z:0},{chk:0,d:2.37}],rand(S){S.chk=0;S.d=rnd(.5,7,.01);S.z=pick([-.02,-.01,0,0,.01,.02])},
+ learn:['Reading = main scale reading + (matching vernier line × 0.01 cm).','Always check the zero error first. Corrected reading = reading − zero error.','Vernier callipers measure outside diameter, inside diameter and depth.'],
+ mist:['Reading the main scale after the vernier zero instead of before it.','Forgetting the zero error.','Squeezing the jaws too hard.']});
+
+add({cat:'meas',name:'Micrometer screw gauge',short:'Micrometer',
+ does:'The micrometer measures thin things such as wire to <b>0.01 mm</b>. One turn of the thimble moves the spindle 0.5 mm, and the thimble has 50 divisions.',
+ how:['Close the gap and note the zero error.','Place the wire between the anvil and the spindle and turn the ratchet until it clicks.','Reading = sleeve reading (to 0.5 mm) + thimble division × 0.01 mm.'],
+ why:'The ratchet slips at a fixed force, so every reading is taken with the same gentle grip and the wire is not squashed.',
+ ctrls:[{k:'d',l:'Diameter of the wire',min:.2,max:12,step:.01,v:2.76,u:'mm'},{k:'z',l:'Zero error of this instrument',min:-.03,max:.03,step:.01,v:0,u:'mm',fmt:v=>(v>0?'+':'')+fx(v,2)}],
+ btns:[{l:'Close the gap (check zero)',fn:S=>S.chk=1},{l:'Put the wire back',fn:S=>S.chk=0}],
+ cam:{r:95,th:.25,ph:.9,t:[16,12,0]},
+ init(S){S.chk=0},
+ build(S){const st=M(0x4a5560,{metalness:.7,roughness:.35});
+  box(5,24,6,st,-9,12,0);box(30,5,6,st,6,22,0);box(14,5,6,st,-2,2,0);
+  cyl(3,3,8,st,-4,10,0).rotation.z=Math.PI/2;
+  const X0=18;
+  const slv=cyl(5,5,25,M(0xb7bcc2,{metalness:.8,roughness:.3}),X0+12.5,10,0);slv.rotation.z=Math.PI/2;
+  const t=rulerTex(25,26,{hh:.55,bg:'#e9ecee',every:5,unit:'mm'});const dc=new THREE.Mesh(new THREE.PlaneGeometry(25,6.5),new THREE.MeshBasicMaterial({map:t}));dc.position.set(X0+12.5,10.2,5.05);root.add(dc);
+  S.o.th=grp(0,10,0);cyl(6.8,6.8,18,0x2f6e8c,X0+9,0,0,S.o.th,{metalness:.3}).rotation.z=Math.PI/2;
+  for(let i=0;i<14;i++)box(.5,13.4,.3,0x1d4a60,X0+.5+i*1.2,0,6.9,S.o.th).rotation.z=0;
+  S.o.sp=cyl(2,2,34,st,17,10,0);S.o.sp.rotation.z=Math.PI/2;S.o.w=cyl(1,1,8,0xc87533,0,10,0);S.o.w.rotation.x=Math.PI/2;S.X0=X0;label('anvil',-4,19,3,2.2);label('spindle',22,26,6,2.2);label('sleeve',X0+12,19,6,2.2);label('thimble',X0+20,25,6,2.2);label('ratchet',X0+30,21,7,2.2)},
+ upd(S){const r=Math.max(0,(S.chk?0:S.d)+S.z);S.o.th.position.x=r;S.o.sp.position.x=r+17;S.o.w.visible=!S.chk;S.o.w.scale.set(Math.max(.1,S.d)/2,1,Math.max(.1,S.d)/2);S.o.w.position.x=S.d/2},
+ read(S){const r=Math.round(((S.chk?0:S.d)+S.z)*100)/100,c=Math.round(r*100),main=Math.floor(c/50)*.5,n=c-Math.floor(c/50)*50;
+  if(S.chk)return{html:`Gap closed: reads <b>${fx(r,2)} mm</b> = zero error ${S.z>0?'+':''}${fx(S.z,2)} mm.`,row:['Gap closed','Zero error '+fx(S.z,2)+' mm','Subtract it from every reading']};
+  const cor=Math.round((r-S.z)*100)/100;return{html:`Sleeve: <b>${fx(main,1)} mm</b><br>Thimble line on the datum: <b>${n}</b> → ${n} × 0.01 = ${fx(n*.01,2)} mm<br>Reading = ${fx(r,2)} mm${S.z?`<br>Zero error ${S.z>0?'+':''}${fx(S.z,2)} → corrected = <b>${fx(cor,2)} mm</b>`:''}`,row:[`Sleeve ${fx(main,1)} + thimble ${n}×0.01`+(S.z?`, zero error ${fx(S.z,2)}`:''),fx(cor,2)+' mm','Use the ratchet for a light grip']}},
+ close:{h:190,draw(x,w,h,S){const r=Math.max(0,(S.chk?0:S.d)+S.z),sc=w/13,e=w*.62,X=v=>e-(r-v)*sc,c=Math.round(r*100),n=c-Math.floor(c/50)*50,cy=76;
+  x.fillStyle='#e9ecee';x.fillRect(0,cy-46,e,92);x.strokeStyle='#111';x.fillStyle='#111';x.lineWidth=1.4;x.beginPath();x.moveTo(0,cy);x.lineTo(e,cy);x.stroke();x.font='bold 12px sans-serif';x.textAlign='center';
+  for(let m=Math.max(0,Math.floor(r-8));m<=r+.01;m++){x.beginPath();x.moveTo(X(m),cy);x.lineTo(X(m),cy-(m%5==0?26:18));x.stroke();if(m%5==0)x.fillText(m,X(m),cy-32);if(X(m+.5)<e){x.beginPath();x.moveTo(X(m+.5),cy);x.lineTo(X(m+.5),cy+16);x.stroke()}}
+  x.fillStyle='#2f6e8c';x.fillRect(e,cy-68,w-e,136);x.strokeStyle='#fff';x.fillStyle='#fff';x.textAlign='left';
+  for(let k=-14;k<=14;k++){const y=cy+k*4.6,div=((n-k)%50+50)%50;x.lineWidth=div%5==0?2:1;x.beginPath();x.moveTo(e,y);x.lineTo(e+(div%5==0?22:12),y);x.stroke();if(div%5==0){x.font='bold 12px sans-serif';x.fillText(div,e+26,y+4)}}
+  x.strokeStyle='#C0502F';x.lineWidth=2;x.beginPath();x.moveTo(e-60,cy);x.lineTo(e+40,cy);x.stroke();x.fillStyle='#555';x.font='11px sans-serif';x.fillText('sleeve (mm)',6,14);x.fillText('thimble divisions',e+6,h-6)}},
+ demo:[{chk:1,z:0},{chk:0,d:2.76}],rand(S){S.chk=0;S.d=rnd(.2,12,.01);S.z=pick([-.02,-.01,0,0,.01,.02,.03])},
+ learn:['Reading = sleeve reading (to 0.5 mm) + thimble division × 0.01 mm.','One full turn of the thimble = 0.5 mm. The thimble has 50 divisions.','Correct for zero error: corrected reading = reading − zero error.'],
+ mist:['Forgetting the extra 0.5 mm when the half-millimetre line is showing.','Tightening by hand instead of using the ratchet.','Forgetting the zero error.']});
+
+add({cat:'meas',name:'Stopwatch / stopclock',short:'Stopwatch',
+ does:'The stopwatch measures time to 0.01 s. For a pendulum we time <b>20 oscillations</b> and divide by 20. This makes the human reaction error (about 0.2 s) small compared with the total time.',
+ how:['Press <b>Start</b> as the bob passes the middle (the fiducial mark).','Count each time the bob passes the middle in the same direction.','Press <b>Stop</b> when you reach 20. Then T = time ÷ 20.'],
+ why:'Timing one swing gives a big percentage error. Timing 20 swings spreads the same 0.2 s error over a much longer time.',
+ cam:{r:150,th:0,ph:1.3,t:[0,36,0]},K:4,
+ init(S){S.T=rnd(1,1.6,.01);S.sw=0;S.run=0;S.cnt=0;S.tp=0;S.ts=0;S.fin=0;S.ph=0},
+ btns:[{l:'Start / Stop',fn:S=>{if(!S.run){S.run=1;S.sw=0;S.ts=S.tp;S.fin=0}else{S.run=0;S.fin=1}}},{l:'Reset',fn:S=>{S.run=0;S.sw=0;S.cnt=0;S.fin=0}}],
+ build(S){const L=981*S.T*S.T/(4*Math.PI*Math.PI);S.L=L;
+  box(28,2,16,0x555b60,22,1,0);cyl(1,1,70,0x888888,22+10,36,-4);box(20,1.4,1.4,0x888888,22,70,-4);cyl(.5,.5,1,0x999999,22,70,-4);
+  S.o.pg=grp(22,70,-4);cyl(.12,.12,L,0xeeeeee,0,-L/2,0,S.o.pg);S.o.bob=sph(2.2,0xb5651d,0,-L,0,S.o.pg);box(.3,6,.3,0xc0262d,22,Math.max(0,70-L-3),-4.3);
+  S.o.sg=grp(-24,0,0);cyl(10,10,3,0x2a2f33,0,1.5,0,S.o.sg);cyl(2,2,3,0xaaaaaa,0,4,-10,S.o.sg).rotation.x=0;cyl(1.2,1.2,3,0xaaaaaa,9,2.5,-3,S.o.sg);
+  S.o.dt=tex(512,512,()=>{});const f=new THREE.Mesh(new THREE.CircleGeometry(9.2,48),new THREE.MeshBasicMaterial({map:S.o.dt}));f.rotation.x=-Math.PI/2;f.position.set(0,3.1,0);S.o.sg.add(f);S.o.sg.rotation.x=1.25;S.o.sg.position.y=11;S.o.sg.position.z=10;S.o.last=-1;label('stopwatch',-24,25,10,3);label('pendulum',22,76,-4,3)},
+ upd(S,dt){const K=cur.K;S.tp+=dt*K;S.o.pg.rotation.z=.14*Math.sin(2*Math.PI*S.tp/S.T);
+  if(S.run){S.sw+=dt*K;S.cnt=Math.floor(S.tp/S.T)-Math.floor(S.ts/S.T)}
+  if(S.auto==1){if(Math.abs((S.tp%S.T)/S.T)<.03&&!S.run&&!S.fin){S.run=1;S.sw=0;S.ts=S.tp;S.auto=2}}
+  if(S.auto==2&&S.cnt>=20&&Math.abs((S.tp%S.T)/S.T)<.03){S.run=0;S.fin=1;S.auto=0;S.sw=Math.round((Math.floor(S.tp/S.T)-Math.floor(S.ts/S.T))*S.T*100)/100;S.cnt=20;if(S.cb){S.cb(S);S.cb=null}}
+  const key=Math.floor(S.sw*100)+'_'+S.cnt;if(key!==S.o.last){S.o.last=key;retex(S.o.dt,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);x.strokeStyle='#111';x.fillStyle='#111';x.textAlign='center';x.font='bold 26px sans-serif';for(let i=0;i<60;i++){const a=i*6*D2R-Math.PI/2,r1=240,r2=i%5==0?210:226;x.lineWidth=i%5==0?5:2;x.beginPath();x.moveTo(256+Math.cos(a)*r1,256+Math.sin(a)*r1);x.lineTo(256+Math.cos(a)*r2,256+Math.sin(a)*r2);x.stroke();if(i%5==0)x.fillText(i,256+Math.cos(a)*180,256+Math.sin(a)*180+9)}
+   const a=(S.sw%60)*6*D2R-Math.PI/2;x.strokeStyle='#c0262d';x.lineWidth=5;x.beginPath();x.moveTo(256,256);x.lineTo(256+Math.cos(a)*215,256+Math.sin(a)*215);x.stroke();x.fillStyle='#111';x.fillRect(150,320,212,70);x.fillStyle='#9fe870';x.font='bold 44px monospace';x.fillText(fx(S.sw,2),256,372);x.fillStyle='#555';x.font='20px sans-serif';x.fillText('seconds',256,425)})}},
+ custom(S,fin){S.run=0;S.fin=0;S.sw=0;S.cnt=0;S.auto=1;S.cb=S2=>{const t=S2.sw;fin(`Started exactly as the bob passed the middle, stopped after 20 oscillations.<br>Time for 20 oscillations = <b>${fx(t,2)} s</b><br>Period T = ${fx(t,2)} ÷ 20 = <b>${fx(t/20,3)} s</b>`)};fin('Watching: the bob must pass the middle before I press Start…')},
+ read(S){const mid=S.fin?`Stopped at <b>${fx(S.sw,2)} s</b> after <b>${S.cnt}</b> oscillations.${S.cnt?`<br>T = ${fx(S.sw,2)} ÷ ${S.cnt} = <b>${fx(S.sw/S.cnt,3)} s</b>`:''}`:S.run?`Running: <b>${fx(S.sw,2)} s</b>, oscillations counted: <b>${S.cnt}</b>`:`Press <b>Start / Stop</b>. The clock and pendulum are shown ${cur.K}× faster than real life so you do not wait long.`;
+  return{html:mid,row:S.fin&&S.cnt?[`Timed ${S.cnt} oscillations`,fx(S.sw,2)+' s',`T = ${fx(S.sw/S.cnt,3)} s`]:null}},
+ demo:{},rand(S){S.T=rnd(1,1.6,.01);S.run=0;S.fin=0;S.sw=0;S.cnt=0;S.auto=0;clr(root);root.clear&&0;cur.build(S)},
+ learn:['For a pendulum, time 20 oscillations, then divide by 20 to get the period T.','Start and stop as the bob passes the middle, where it moves fastest and is easy to judge.','Human reaction time is about 0.2 s, so long times give smaller percentage errors.'],
+ mist:['Timing only one oscillation.','Starting at the end of the swing where the bob pauses.','Counting the first pass as 1 instead of 0.']});
+
+add({cat:'meas',name:'Triple-beam & electronic balance',short:'Balances',
+ does:'Balances measure <b>mass</b> in grams. The triple-beam balance compares the mass with sliding riders. The electronic balance shows the mass on a display after you press <b>Tare</b>.',
+ how:['Check the zero first: riders at 0 and the pointer at the mark (or the display at 0.0).','Triple-beam: move the biggest rider first, then the middle one, then the smallest, until the pointer sits at the mark.','Electronic: put a container on, press Tare, then add the object or liquid. Read the display.'],
+ why:'Starting with the biggest rider quickly gets close. The tare button removes the container mass so we read only what we added.',
+ ctrls:[{k:'type',l:'Which balance?',v:'tb',opts:[['tb','Triple-beam balance'],['el','Electronic balance']]},{k:'r1',l:'100 g rider (back beam)',min:0,max:500,step:100,v:0,u:'g'},{k:'r2',l:'10 g rider (middle beam)',min:0,max:100,step:10,v:0,u:'g'},{k:'r3',l:'1 g rider (front beam)',min:0,max:10,step:.1,v:0,u:'g'}],
+ btns:[{l:'Electronic: beaker on/off',fn:S=>S.bk=S.bk?0:1},{l:'Electronic: stone on/off',fn:S=>S.st=S.st?0:1},{l:'Electronic: Tare',fn:S=>{S.tare=(S.bk?52.4:0)+(S.st?S.M:0)}}],
+ cam:{r:95,th:.2,ph:.85,t:[10,8,0]},
+ init(S){S.M=rnd(20,420,.1);S.bk=0;S.st=1;S.tare=0;S.ang=0;S.type='tb'},
+ build(S){const a=S.o.tb=grp(0,0,0),e=S.o.el=grp(0,0,0),st=M(0x3d5a6c,{metalness:.5});
+  box(44,2,14,st,2,1,0,a);cyl(1.5,2.2,14,st,0,8,0,a);box(1.4,16,.6,0x888888,28,9,0,a).visible=false;box(.5,5,.6,0xC0502F,29,16,3,a);
+  const bm=S.o.bm=grp(0,15,0,a);box(42,1,1.4,0x9aa3aa,8,0,0,bm);cyl(.6,.6,8,0x777777,-12,-4,0,bm);S.o.pan=cyl(6,6,.7,0xc6ccd1,-12,-8.2,0,bm,{metalness:.7});cyl(.8,.8,1.5,0x666666,-12,-7.5,0,bm);
+  [[-3,0xaa7744],[0,0x44aa77],[3,0x4477aa]].forEach(([z,c],i)=>{box(28,.5,.7,c,10,-1.2-0.0,z,bm);for(let k=0;k<=10;k++)box(.15,1.1,.5,0x222222,-4+k*2.8,-1.2,z,bm)});
+  S.o.rd=[0,1,2].map(i=>box(1.4,3.2,1.2,[0xaa7744,0x44aa77,0x4477aa][i],0,-3,[-3,0,3][i],bm));
+  S.o.pt=box(2.4,.4,.4,0xC0502F,31,0,0,bm);label('pan',-14,2,6,2.4,a);label('riders',-2,22,0,2.4,a);label('pointer',32,23,0,2.4,a);
+  S.o.ob=sph(2.8,0x8a8a80,-12,-4,0,bm);S.o.ob.scale.y=.8;S.o.ob.position.y=-8.2+.35+2.2;
+  box(28,4,22,0xe8e8e8,0,2,0,e);box(20,1,15,0xc6ccd1,0,4.5,3,e,{metalness:.7});S.o.dt=tex(256,96,()=>{});const dp=new THREE.Mesh(new THREE.PlaneGeometry(14,5),new THREE.MeshBasicMaterial({map:S.o.dt}));dp.position.set(0,2.6,11.1);e.add(dp);
+  S.o.eb=cyl(4,4,8,GLASS(.3),0,9,3,e);S.o.es=sph(2.8,0x8a8a80,0,8,3,e);S.o.es.scale.y=.8;S.o.es.position.y=7.6;S.o.dk='';label('tare button',9,2,11.5,2,e)},
+ upd(S,dt){const tb=S.type==='tb';S.o.tb.visible=tb;S.o.el.visible=!tb;if(tb){const sum=S.r1+S.r2+S.r3,d=sum-S.M,tar=Math.abs(d)<.05?0:-Math.sign(d)*clamp(.03+Math.abs(d)*.01,0,.12);S.ang+=(tar-S.ang)*Math.min(1,dt*5);S.o.bm.rotation.z=S.ang;[S.r1,S.r2,S.r3].forEach((v,i)=>{S.o.rd[i].position.x=-4+v/[500,100,10][i]*28})}
+  else{S.o.eb.visible=!!S.bk;S.o.es.visible=!!S.st;S.o.es.position.y=S.bk?(S.st?5.2:8):7.2;const m=Math.max(0,Math.round(((S.bk?52.4:0)+(S.st?S.M:0)-S.tare)*10)/10),k=fx(m,1);if(k!==S.o.dk){S.o.dk=k;retex(S.o.dt,(x,w,h)=>{x.fillStyle='#b8c9a0';x.fillRect(0,0,w,h);x.fillStyle='#223';x.font='bold 60px monospace';x.textAlign='right';x.fillText(k,w-50,h*.7);x.font='bold 28px sans-serif';x.fillText('g',w-14,h*.7)})}}},
+ read(S){if(S.type==='tb'){const sum=+(S.r1+S.r2+S.r3).toFixed(1),d=sum-S.M,ok=Math.abs(d)<.05;return{html:`Riders: ${S.r1} + ${S.r2} + ${fx(S.r3,1)} = <b>${fx(sum,1)} g</b><br>${ok?'<b style="color:#1F7A74">The pointer is at the mark: balanced.</b> Mass of the object = <b>'+fx(sum,1)+' g</b>':(d>0?'Riders too heavy: the pointer is low. Move a rider back.':'Riders too light: the pointer is high. Move a rider forward.')}`,row:ok?[`Riders ${S.r1} + ${S.r2} + ${fx(S.r3,1)}`,fx(sum,1)+' g','Pointer at the mark, so balanced']:null}}
+  const m=Math.max(0,Math.round(((S.bk?52.4:0)+(S.st?S.M:0)-S.tare)*10)/10);return{html:`Display: <b>${fx(m,1)} g</b><br>${S.tare?'Tare pressed: the display shows only what was added since then.':'Zero it with <b>Tare</b> after putting the beaker on.'}`,row:[(S.bk?'Beaker':'No beaker')+(S.st?', stone':'')+(S.tare?', tared':''),fx(m,1)+' g',S.tare?'Tare removed the container':'Not tared']}},
+ demo:[{type:'tb',r1:0,r2:0,r3:0},s=>({r1:Math.floor(s.M/100)*100}),s=>({r2:Math.floor((s.M-Math.floor(s.M/100)*100)/10)*10}),s=>({r3:Math.round((s.M%10)*10)/10})],
+ rand(S){S.M=rnd(20,420,.1);S.r1=S.r2=S.r3=0;S.tare=0;S.bk=0;S.st=1},
+ learn:['Triple-beam balance: add the three rider readings when the pointer is at the mark.','Electronic balance: place the container, press Tare, then add the sample. Read the display.','Mass is measured in grams or kilograms, not newtons.'],
+ mist:['Not checking the zero before weighing.','Moving the small rider first.','Weighing a hot object, which causes air currents and a wrong reading.']});
+
+add({cat:'meas',name:'Measuring cylinder & volume of a solid',short:'Measuring cylinder',
+ does:'A measuring cylinder measures the volume of a liquid. To find the volume of an <b>irregular solid</b> we lower it in and subtract the two water readings.',
+ how:['Stand the cylinder on the bench and put your eye level with the bottom of the meniscus.','Read V₁ (water only). Tilt the cylinder and slide the solid in gently.','Read V₂ again. Volume of the solid = V₂ − V₁.'],
+ why:'The solid pushes aside its own volume of water, so the water level rises by exactly the volume of the solid.',
+ ctrls:[{k:'w',l:'Water poured in',min:20,max:80,step:1,v:50,u:'mL'},{k:'eye',l:'Height of your eye (0 = level with the meniscus)',min:-3,max:3,step:.1,v:0,fmt:v=>v==0?'level':(v>0?'above':'below')}],
+ btns:[{l:'Lower the stone in / take it out',fn:S=>S.go=S.go?0:1}],
+ cam:{r:48,th:0,ph:1.3,t:[0,13,0]},
+ init(S){S.Vs=rnd(6,28,1);S.go=0;S.p=0},
+ build(S){const H=22,t=tex(96,512,(x,w,h)=>{x.clearRect(0,0,w,h);x.strokeStyle='#222';x.fillStyle='#222';x.font='bold 22px sans-serif';for(let v=0;v<=100;v++){const y=h-6-(h-20)*v/100;x.lineWidth=v%10==0?2:1;x.beginPath();x.moveTo(w-4,y);x.lineTo(w-(v%10==0?34:v%5==0?24:14),y);x.stroke();if(v%10==0&&v>0){x.textAlign='right';x.fillText(v,w-40,y+7)}}});
+  const sc=new THREE.Mesh(new THREE.PlaneGeometry(4.4,H),new THREE.MeshBasicMaterial({map:t,transparent:true}));sc.position.set(0,H/2+.2,2.45);root.add(sc);cyl(3.4,3.4,.6,0xdddddd,0,.3,0);
+  cyl(2.3,2.3,H+.8,GLASS(.22),0,H/2+.4,0);S.o.wt=cyl(2.2,2.2,1,0x3a8fd6,0,1,0,root,{transparent:true,opacity:.62});S.o.st=sph(1,0x77706a,0,1,0);
+  S.o.pl=box(30,.2,.2,0xC0502F,0,0,2.6);S.H=H},
+ upd(S,dt){S.p+=((S.go?1:0)-S.p)*Math.min(1,dt*2.5);const V=S.w+S.Vs*(S.go?clamp((S.p-.75)*4,0,1):0)*1,Vc=S.w+(S.p>.97&&S.go?S.Vs:0);S.V=Vc;const h=.4+Vc/100*S.H;S.o.wt.scale.y=h;S.o.wt.position.y=.4+h/2;
+  const r=Math.cbrt(3*S.Vs/(4*Math.PI))*.7;S.o.st.scale.setScalar(r);if(S.go){S.o.st.position.y=S.p>.97?.9+r*.8:(1-S.p)*S.H*1.1+h*.2+.9;S.o.st.position.x=S.p>.97?0:(1-S.p)*5}else{S.o.st.position.y=r*.8+.2;S.o.st.position.x=7.5}
+  S.o.pl.position.y=.4+(S.eye<0?0:0)+h+S.eye*.9*.22;},
+ read(S){const V1=S.w,inn=S.go&&S.p>.97,app=+(S.V+S.eye*.8).toFixed(1);const t=S.eye!=0?`<br><span class="bad">Eye is not level, so the reading looks like ${fx(app,1)} mL instead of ${fx(S.V,0)} mL (parallax error).</span>`:'';
+  return{html:`V₁ (water only) = <b>${S.w} mL</b>${inn?`<br>V₂ (stone in) = <b>${S.V} mL</b><br>Volume of the stone = ${S.V} − ${S.w} = <b>${S.V-S.w} cm³</b>`:'<br>Now lower the stone in.'}${t}`,row:inn?[`V₁ = ${S.w} mL, V₂ = ${S.V} mL`,(S.V-S.w)+' cm³','Read at the bottom of the meniscus, eye level']:null}},
+ close:{h:200,draw(x,w,h,S){const V=S.V,cx=w*.45,sc=(h-40)/10,Y=v=>h/2-(v-V)*sc;x.fillStyle='#d6ecf8';x.fillRect(cx-70,Y(V)+0,140,h);x.fillStyle='#fffdf4';x.fillRect(cx+70,0,w-cx-70,h);x.strokeStyle='#222';x.fillStyle='#222';x.lineWidth=1.3;x.font='bold 12px sans-serif';x.textAlign='left';
+  for(let v=Math.floor(V-6);v<=V+6;v++){const y=Y(v);if(y<4||y>h-4)continue;x.beginPath();x.moveTo(cx+70,y);x.lineTo(cx+70+(v%10==0?30:v%5==0?22:14),y);x.stroke();if(v%5==0)x.fillText(v+' mL',cx+108,y+4)}
+  x.strokeStyle='#1d5f8c';x.lineWidth=2.4;x.beginPath();x.moveTo(cx-70,Y(V)-12);x.quadraticCurveTo(cx-40,Y(V)+3,cx,Y(V));x.quadraticCurveTo(cx+40,Y(V)+3,cx+70,Y(V)-12);x.stroke();
+  x.strokeStyle='#C0502F';x.setLineDash([4,3]);x.beginPath();x.moveTo(cx-70,Y(V));x.lineTo(w,Y(V));x.stroke();x.setLineDash([]);x.fillStyle='#C0502F';x.fillText('read the bottom of the meniscus',8,Y(V)-18);
+  if(S.eye){const ya=Y(V+S.eye*.8);x.strokeStyle='#777';x.setLineDash([2,3]);x.beginPath();x.moveTo(cx+70,ya);x.lineTo(w,ya);x.stroke();x.setLineDash([]);x.fillStyle='#777';x.fillText('where you think it is',w-170,ya-4)}}},
+ demo:[{eye:0,go:0,w:50},{go:1}],rand(S){S.w=rnd(25,75,1);S.Vs=rnd(6,28,1);S.go=0;S.eye=0},
+ learn:['Volume of an irregular solid = final reading − first reading.','1 mL = 1 cm³.','Always read the bottom of the meniscus of water with your eye level.'],
+ mist:['Reading from above or below the meniscus.','Dropping the solid in so water splashes out.','Reading the top of the meniscus.']});
+
+add({cat:'meas',name:'Eureka (displacement) can',short:'Eureka can',
+ does:'The Eureka can finds the volume of a solid. The water that overflows from the spout is exactly equal to the volume of the solid, and we collect it in a measuring cylinder.',
+ how:['Fill the can until water just runs out of the spout, and let it stop dripping.','Place the dry measuring cylinder under the spout and lower the solid slowly on a thread.','Read the volume collected. Density = mass ÷ volume.'],
+ why:'A solid cannot occupy the same space as water, so it pushes out its own volume of water. This works even for very irregular shapes.',
+ ctrls:[{k:'obj',l:'Choose the solid',v:'peb',opts:[['peb','Pebble'],['br','Brass cylinder'],['al','Aluminium block']]},{k:'low',l:'Lower the solid into the can',min:0,max:1,step:.01,v:0,fmt:v=>Math.round(v*100)+'%'}],
+ cam:{r:66,th:.15,ph:1.05,t:[3,13,0]},
+ init(S){S.dn={peb:2.6,br:8.4,al:2.7};S.vol=rnd(14,34,1)},
+ build(S){const st=M(0x777777,{metalness:.7});cyl(1,1,30,st,-10,15,-8);box(22,1,1,st,1,30,-8);
+  const C=cyl(4.8,4.8,12,GLASS(.28),0,6,0);S.o.cw=cyl(4.6,4.6,10,0x3a8fd6,0,5.2,0,root,{transparent:true,opacity:.55});
+  const sp=cyl(.7,.7,6,GLASS(.35),6.2,9.3,0);sp.rotation.z=-1.1;
+  cyl(2.2,2.2,.4,0xdddddd,10,.2,0);cyl(2.2,2.2,14.2,GLASS(.25),10,7.1,0);S.o.mw=cyl(2.1,2.1,1,0x3a8fd6,10,.7,0,root,{transparent:true,opacity:.65});
+  S.o.th=grp(0,0,0);S.o.thr=cyl(.07,.07,1,0xeeeeee,0,0,0,S.o.th);S.o.ob=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),M(0x777770));S.o.th.add(S.o.ob);S.o.ob.position.y=0;label('Eureka can',-1,16,0,2);label('spout',9.2,14,0,2);label('measuring cylinder',12,17,0,2)},
+ upd(S){const dn=S.dn[S.obj];const r=Math.cbrt(3*S.vol/(4*Math.PI))*1.25;
+  S.o.ob.scale.setScalar(r);S.o.ob.position.set(0,0,0);S.o.th.position.set(0,30-S.low*(30-(3.5+r)),-8*0);S.o.ob.material.color.set(S.obj==='br'?0xb08d3a:S.obj==='al'?0xc7ccd1:0x8a8a80);
+  S.o.thr.scale.y=Math.max(.01,30-S.o.th.position.y);S.o.thr.position.y=(30-S.o.th.position.y)/2;
+  const disp=S.vol*clamp((S.low-.12)/.8,0,1);S.disp=disp;const mh=.5+disp*.34;S.o.mw.scale.y=mh;S.o.mw.position.y=.4+mh/2},
+ read(S){const m=+(S.vol*S.dn[S.obj]).toFixed(1),V=Math.round(S.disp);const dn=m/S.vol;return{html:`Volume collected in the cylinder: <b>${V} mL = ${V} cm³</b><br>${S.low>.95?`Mass of the solid = ${fx(m,1)} g<br>Density = ${fx(m,1)} ÷ ${V} = <b>${fx(m/Math.max(V,1),2)} g/cm³</b>`:'Keep lowering the solid until it is fully under water.'}`,row:S.low>.95?[`${S.obj==='peb'?'Pebble':S.obj==='br'?'Brass':'Aluminium'}, mass ${fx(m,1)} g`,`Volume ${V} cm³`,`Density ${fx(m/Math.max(V,1),2)} g/cm³`]:null}},
+ demo:[{low:0},{low:1}],rand(S){S.vol=rnd(14,34,1);S.low=0;S.obj=pick(['peb','br','al'])},
+ learn:['Volume of the displaced water = volume of the solid.','Density = mass ÷ volume, in g/cm³.','The overflow method works for any shape that sinks and does not dissolve.'],
+ mist:['Not letting the can stop dripping before starting.','Lowering the solid too fast so water splashes.','Collecting the water in a wet cylinder.']});
+
+add({cat:'meas',name:'Retort stand, boss and clamp',short:'Retort stand',
+ does:'The retort stand holds apparatus rigidly. The <b>boss</b> grips the vertical rod, and the <b>clamp</b> is fixed in the boss to hold a spring, a pendulum or a thermometer.',
+ how:['Stand the heavy base flat on the bench so it cannot tip over.','Slide the boss to the height you need and tighten its screw.','Put the object in the clamp and tighten gently so it is held firmly.'],
+ why:'A loose boss or clamp lets the apparatus slip or swing, and the readings of length, period or temperature will be wrong.',
+ ctrls:[{k:'h',l:'Height of the boss',min:15,max:55,step:1,v:40,u:'cm'},{k:'hang',l:'Held in the clamp',v:'spring',opts:[['spring','Spiral spring and masses'],['pend','Pendulum with split cork'],['th','Thermometer'],['none','Nothing']]},{k:'tight',l:'Boss screw',v:1,opts:[['1','Tightened'],['0','Left loose']]}],
+ cam:{r:105,th:.45,ph:1.25,t:[8,28,0]},
+ init(S){S.tight=1;S.sag=0},
+ build(S){const st=M(0x555b60,{metalness:.6});box(24,2.2,14,0x2f3b44,0,1.1,0);cyl(.8,.8,70,st,-6,36,0);S.o.bs=grp(-6,40,0);box(3.4,3.4,3.4,0x888d92,0,0,0,S.o.bs);cyl(.5,.5,2,0xaa8844,-1,2.2,0,S.o.bs).rotation.z=.5;
+  cyl(.5,.5,20,st,10,0,0,S.o.bs).rotation.z=Math.PI/2;S.o.cl=grp(20,0,0,S.o.bs);box(2.2,5,3,0x888d92,0,-.6,0,S.o.cl);box(.6,6,1,0x888d92,1.6,-.4,0,S.o.cl);S.o.cl.userData.s=cyl(.4,.4,2,0xaa8844,2.5,-.4,0,S.o.cl);S.o.cl.userData.s.rotation.z=Math.PI/2;
+  S.o.ob=grp(20,0,0,S.o.bs);label('base',0,5,7,2.2);label('rod',-6,60,2,2.2);S.o.lb=label('boss',-6,48,2.5,2.2);label('clamp',20,0,5,2.2,S.o.bs)},
+ upd(S,dt){S.o.bs.position.y=S.h;S.o.lb.position.y=S.h+8;const lo=+S.tight===0;S.sag+=((lo?1:0)-S.sag)*Math.min(1,dt*3);S.o.bs.rotation.z=-S.sag*.22;S.o.cl.scale.x=1;
+  if(S.hang!==S.o.cur||S.tight!==S.o.tp){S.o.cur=S.hang;S.o.tp=S.tight;clr(S.o.ob);const g=S.o.ob;
+   if(S.hang==='spring'){const pts=[];for(let i=0;i<=40;i++)pts.push([Math.cos(i*Math.PI/2)*1.1,-3-i*.35,Math.sin(i*Math.PI/2)*1.1]);tube(pts,.12,0xb0b4b8,g);box(3,.5,2,0xaaaaaa,0,-18,0,g);for(let i=0;i<3;i++)cyl(1.7,1.7,.9,0x666b70,0,-19.2-i*1,0,g)}
+   else if(S.hang==='pend'){cyl(.7,.7,1.8,0xc29a5b,-.0,-2.6,0,g);box(.1,2,.7,0x8a6a3a,0,-2.6,.0,g);cyl(.08,.08,32,0xeeeeee,0,-19,0,g);sph(2,0xb5651d,0,-35,0,g)}
+   else if(S.hang==='th'){cyl(.5,.5,30,GLASS(.5),0,-9,0,g);cyl(.18,.18,16,0xd01f1f,0,-16,0,g);sph(.75,0xd01f1f,0,-24.5,0,g)}}
+  S.o.ob.rotation.z=lo?.5*S.sag:0},
+ read(S){return{html:`The boss is at <b>${S.h} cm</b> and the screw is <b>${+S.tight?'tight: everything is firm':'loose: the clamp slips and tilts'}</b>.<br>${{spring:'A hanging spring needs a rigid clamp so the extension is measured from a fixed point.',pend:'The thread is gripped between the halves of a split cork so its length stays fixed.',th:'The thermometer is held upright in the clamp, with its bulb in the middle of the liquid.',none:'Choose something to hold.'}[S.hang]}`,row:[`Boss at ${S.h} cm, ${+S.tight?'tight':'loose'}`,S.hang==='spring'?'Spring':S.hang==='pend'?'Pendulum':S.hang==='th'?'Thermometer':'-','Heavy base, firm boss']}},
+ demo:[{tight:1,h:35,hang:'spring'},{hang:'pend'},{hang:'th'},{tight:'0'}],rand(S){S.h=rnd(20,50,1);S.hang=pick(['spring','pend','th']);S.tight=1},
+ learn:['The retort stand has a heavy base, a vertical rod, a boss and a clamp.','Tighten the boss and the clamp so the apparatus does not slip.','A split cork clamps the thread of a pendulum so its length is fixed.'],
+ mist:['Letting the boss slide down the rod.','Clamping a glass thermometer too tightly so it cracks.','Placing the stand too near the edge of the bench.']});
+
+add({cat:'meas',name:'Drawing board, paper & optical pins',short:'Board & pins',
+ does:'We trace light rays on white paper pinned to a drawing board. Optical pins mark points on the path of a ray, and we join the pin holes with a ruler and pencil.',
+ how:['Draw round the glass block and draw the normal (a line at 90° to the surface).','Stand pins P₁ and P₂ on the incident ray. Look through the block and place P₃ and P₄ so they hide P₁ and P₂.','Remove the pins and block, join the dots, and measure the angles i and r with a protractor.'],
+ why:'Two points make a straight line. Pins that line up from your eye must be on the same ray of light.',
+ ctrls:[{k:'stage',l:'Step in the experiment',min:0,max:4,step:1,v:0,fmt:v=>['0: outline and normal','1: pins P1, P2','2: pins P3, P4','3: join the dots','4: measure i and r'][Math.round(v)]},{k:'i',l:'Angle of incidence i',min:20,max:70,step:1,v:40,u:'°'}],
+ cam:{r:62,th:0,ph:.6,t:[0,2,2]},
+ init(S){S.n=rnd(1.48,1.62,.01);S.key=''},
+ build(S){box(64,2,46,0x8a6a3a,0,1,0);box(46,.15,34,0xffffff,0,2.08,0);S.o.bk=box(10,1.6,6,GLASS(.45),0,2.95,0);S.o.d=grp(0,2.2,0)},
+ upd(S){const k=[S.stage,S.i,S.n].join();if(k===S.key)return;S.key=k;const g=S.o.d;clr(g);const i=S.i*D2R,r=Math.asin(Math.sin(i)/S.n),en=[0,0,-3],ex=[6*Math.tan(r)*0+3*Math.tan(r)*2*0+ (6*Math.tan(r)),0,3];
+  const dir=[Math.sin(i),Math.cos(i)],P=(p,t)=>[p[0]+dir[0]*t,0,p[2]+dir[1]*t],pc='#333';const dk=0x333333;
+  const rect=[[-5,-3],[5,-3],[5,3],[-5,3],[-5,-3]];for(let q=0;q<4;q++)bar([rect[q][0],0,rect[q][1]],[rect[q+1][0],0,rect[q+1][1]],.1,dk,g);
+  dashed([0,0,-12],[0,0,12],.09,dk,g,40);label('normal',1.8,0,-11,1.6,g);
+  const pin=(p,n,c)=>{const q=grp(p[0],0,p[2],g);cyl(.12,.12,4.5,0xdddddd,0,2.2,0,q);sph(.42,c,0,4.6,0,q);label(n,0,6.3,0,1.5,q)};
+  if(S.stage>=1&&S.stage<3){pin(P(en,-14),'P1',0xdd3333);pin(P(en,-7),'P2',0xdd3333)}
+  if(S.stage>=2&&S.stage<3){pin(P(ex,7),'P3',0x3366cc);pin(P(ex,14),'P4',0x3366cc)}
+  if(S.stage>=1&&S.stage<3){[P(en,-14),P(en,-7)].forEach(p=>sph(.15,0x333333,p[0],.05,p[2],g))}
+  if(S.stage>=3){const a=P(en,-14),d=P(ex,14);bar(a,en,.13,0xc0262d,g);bar(en,ex,.13,0xc0262d,g);bar(ex,d,.13,0xc0262d,g);label('incident ray',a[0]-3.5,0,a[2]+1,1.5,g);label('emergent ray',d[0]+3.5,0,d[2]-1,1.5,g)}
+  if(S.stage>=4){label('i = '+S.i+'°',-5,0,-8,1.8,g,'#0a5');const rm=Math.round(r/D2R*2)/2;label('r = '+fx(rm,1)+'°',(en[0]+ex[0])/2+4.5,0,0,1.8,g,'#0a5')}},
+ read(S){const i=S.i*D2R,r=Math.asin(Math.sin(i)/S.n),rm=Math.round(r/D2R*2)/2,nn=Math.sin(i)/Math.sin(rm*D2R);
+  const msg=['Draw round the block and draw the normal at the point where the ray will enter.','Stand two pins, P₁ and P₂, along the incident ray. Keep them far apart.','Look through the block and put P₃ and P₄ so that all four pins line up.','Remove pins and block. Join P₁P₂, P₃P₄ and the entry and exit points.','Measure i and r from the normal.'][Math.round(S.stage)];
+  return{html:msg+(Math.round(S.stage)>=4?`<br>i = <b>${S.i}°</b>, r = <b>${fx(rm,1)}°</b><br>n = sin i ÷ sin r = ${fx(Math.sin(S.i*D2R),3)} ÷ ${fx(Math.sin(rm*D2R),3)} = <b>${fx(nn,2)}</b>`:''),row:Math.round(S.stage)>=4?[`i = ${S.i}°, r = ${fx(rm,1)}°`,`n = ${fx(nn,2)}`,'Angles measured from the normal']:null}},
+ demo:[{stage:0,i:40},{stage:1},{stage:2},{stage:3},{stage:4}],rand(S){S.i=rnd(20,70,1);S.stage=0;S.n=rnd(1.48,1.62,.01)},
+ learn:['Pins on the same ray look lined up when you sight along them.','Angles are always measured from the normal, never from the surface.','n = sin i ÷ sin r. Glass gives about 1.5.'],
+ mist:['Placing the two pins of a pair too close together.','Measuring the angle from the surface instead of the normal.','Moving the glass block after drawing round it.']});
+
+/* ===== 2. MECHANICS & PROPERTIES OF MATTER ===== */
+function vscaleTex(max,major,minor,Hc,Wc,ppc,unit,lab){const W=Math.round(Wc*ppc),H=Math.round(Hc*ppc);return tex(W,H,(x,w,h)=>{x.fillStyle='#fbfbf4';x.fillRect(0,0,w,h);x.fillStyle='#222';x.strokeStyle='#222';x.lineWidth=Math.max(1,ppc/16);x.font='bold '+Math.round(ppc*.5)+'px sans-serif';x.textAlign='left';x.textBaseline='middle';const pad=ppc*.6,n=Math.round(max/minor);
+ for(let i=0;i<=n;i++){const v=i*minor,y=pad+(h-2*pad)*v/max,mj=Math.abs(v/major-Math.round(v/major))<1e-6;x.beginPath();x.moveTo(w*.28,y);x.lineTo(w*.28+(mj?w*.3:w*.16),y);x.stroke();if(mj)x.fillText(lab?lab(v):v,w*.62,y)}x.fillStyle='#C0502F';x.font='bold '+Math.round(ppc*.55)+'px sans-serif';x.textAlign='center';x.fillText(unit,w*.12,h*.5)})}
+function sbal(p,x,top,max,major,minor,unit){const g=grp(x,0,0,p),Ht=22,Wc=3.2,ppc=40,sh=Ht-3,t=vscaleTex(max,major,minor,sh,Wc,ppc,unit);const o={g};
+ cyl(1.7,1.7,Ht,0xc9ced2,0,top-Ht/2,0,g,{metalness:.3});const dc=new THREE.Mesh(new THREE.PlaneGeometry(Wc,sh),new THREE.MeshBasicMaterial({map:t}));dc.position.set(0,top-Ht/2,1.72);g.add(dc);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.9,.18,8,20),M(0x888888));ring.position.set(0,top+1,0);g.add(ring);
+ o.pt=box(3.4,.18,.3,0xc0262d,0,top,1.9,g);o.hk=grp(0,top-Ht-.5,0,g);cyl(.25,.25,3,0x888888,0,1.5,0,o.hk);const hook=new THREE.Mesh(new THREE.TorusGeometry(.7,.16,8,16,Math.PI*1.4),M(0x888888));hook.position.y=-.4;hook.rotation.z=Math.PI*.8;o.hk.add(hook);
+ const y0=top-Ht/2+sh/2-.6*(1),len=sh-1.2;o.y0=top-1.5-0*0;o.len=sh-1.2;o.top=top;o.Ht=Ht;o.sh=sh;
+ o.set=v=>{const f=clamp(v/max,-.03,1.05),dy=f*o.len;o.pt.position.y=top-1.5-.6+ .0 -dy+0;o.hk.position.y=top-Ht-.5-dy};o.yPt=v=>top-1.5-.6-clamp(v/max,-.03,1.05)*o.len;return o}
+function vrulerTex(cm,ppc,start){return tex(Math.round(2.2*ppc),Math.round(cm*ppc),(x,w,h)=>{x.fillStyle='#f3e2a0';x.fillRect(0,0,w,h);x.fillStyle='#222';x.strokeStyle='#222';x.lineWidth=Math.max(1,ppc/18);x.font='bold '+Math.round(ppc*.55)+'px sans-serif';x.textAlign='left';x.textBaseline='middle';for(let i=0;i<=cm*10;i++){const y=i/10*ppc,mm=i%10==0,f=i%5==0;x.beginPath();x.moveTo(0,y);x.lineTo(w*(mm?.5:f?.36:.22),y);x.stroke();if(mm&&i>0)x.fillText((start||0)+i/10,w*.55,y)}})}
+
+add({cat:'mech',name:'Spiral spring & slotted masses',short:'Spring & masses',
+ does:'A spiral spring stretches when we hang slotted masses on it. <b>Hooke\'s law</b>: the extension is proportional to the load, as long as the spring is not stretched beyond its elastic limit.',
+ how:['Hang the spring from a clamp and put a rule beside it. Read the pointer position with no load.','Add one 50 g mass at a time (each is 0.5 N) and read the new length.','Extension = new length − original length. Plot extension against load.'],
+ why:'If the graph is a straight line through the origin, extension ∝ load. The gradient tells us how stretchy the spring is.',
+ ctrls:[{k:'n',l:'Number of 50 g masses',min:0,max:8,step:1,v:0}],
+ cam:{r:92,th:0,ph:1.45,t:[2,34,0]},
+ init(S){S.k=rnd(18,32,1)/100;S.lim=6;S.pts=[];S.key=''},
+ build(S){const st=M(0x555b60);box(30,1.4,3,st,6,58,0);cyl(.8,.8,62,st,-9,28,0);box(7,1.2,2,st,-9,58,0).visible=false;
+  const vr=new THREE.Mesh(new THREE.PlaneGeometry(2.2,50),new THREE.MeshBasicMaterial({map:vrulerTex(50,24)}));vr.position.set(7,57-25,0);root.add(vr);label('rule (cm)',7,60,0,2.4);
+  S.o.sp=grp(0,57,0);S.o.pt=box(7,.25,.5,0xc0262d,3.5,0,1.6,S.o.sp);S.o.ms=grp(0,0,0,S.o.sp)},
+ upd(S){if(S.n+'|'==S.key)return;S.key=S.n+'|';const e=cur.ext(S),L=10+e;S.L=L;S.e=e;const g=S.o.ms;clr(S.o.sp.children.length>2?g:g);clr(S.o.sp);S.o.pt=box(7,.25,.5,0xc0262d,3.5,-L,1.6,S.o.sp);
+  const pts=[],turns=Math.max(10,18);for(let i=0;i<=turns*8;i++){const a=i/8*Math.PI*2,tt=i/(turns*8);pts.push([Math.cos(a)*1.3,-1-(L-3)*tt,Math.sin(a)*1.3])}tube(pts,.1,0xb0b4b8,S.o.sp);
+  box(3.2,.35,1.8,0x777777,0,-L+.0,0,S.o.sp);cyl(.1,.1,2,0x777777,0,-L-1,0,S.o.sp);box(3,.3,.8,0x888888,0,-L-2,0,S.o.sp);
+  for(let i=0;i<S.n;i++)cyl(1.7,1.7,.9,0x666b70,0,-L-3-i*1.0,0,S.o.sp);if(S.n){label('50 g × '+S.n,0,-L-3.6-S.n*1,0,1.8,S.o.sp)}},
+ ext(S){const F=S.n*.5,e=F/S.k;return S.n<=S.lim?e:e+((S.n-S.lim)*(S.n-S.lim+1)/2)*.45},
+ read(S){const e=cur.ext(S),F=S.n*.5,L=10+e;const past=S.n>S.lim;return{html:`Load = ${S.n} × 50 g = ${S.n*50} g → force <b>${fx(F,1)} N</b><br>Pointer reads length = <b>${fx(L,1)} cm</b>; extension = ${fx(L,1)} − 10.0 = <b>${fx(e,1)} cm</b>${S.n?`<br>F ÷ e = ${fx(F/e,3)} N/cm`:''}${past?'<br><span class="bad">Beyond the elastic limit: the spring is permanently stretched and the ratio is no longer constant.</span>':''}`,row:[`${S.n} masses (${fx(F,1)} N)`,`length ${fx(L,1)} cm, e = ${fx(e,1)} cm`,S.n?`F/e = ${fx(F/e,3)} N/cm`+(past?' (past elastic limit)':''):'Original length']}},
+ onrec(S){S.pts=S.pts.filter(p=>p[0]!==S.n*.5);S.pts.push([S.n*.5,cur.ext(S)])},
+ close:{h:230,draw(x,w,h,S){graph(x,w,h,S.pts,{xl:'Load F (N)',yl:'Extension e (cm)',xm:4,ym:20,origin:false,xd:1,yd:0})}},
+ demo:[{n:0},{n:2},{n:4},{n:6},{n:8}],
+ work(S){const k=S.k*100;return `Each 50 g mass (0.5 N) stretches this spring by ${fx(.5/S.k,1)} cm, up to 6 masses. F ÷ e = <b>${fx(S.k,3)} N/cm</b> every time, so the extension is proportional to the load.<br>After the 6th mass the extension grows faster: the elastic limit has been passed. Press <b>Record in notebook</b> at each load to plot your own graph.`},
+ rand(S){S.k=rnd(18,32,1)/100;S.n=0;S.pts=[];S.key=''},
+ learn:['Hooke\'s law: extension is proportional to the load (F = ke) up to the elastic limit.','Extension = stretched length − original length.','The gradient of an extension–load graph is 1 ÷ k. A straight line through the origin means proportional.'],
+ mist:['Using the stretched length instead of the extension.','Reading the rule with your eye above or below the pointer.','Going past the elastic limit, which spoils the spring.']});
+
+add({cat:'mech',name:'Simple pendulum (bob, thread, split cork)',short:'Simple pendulum',
+ does:'A simple pendulum swings with period T. For small swings, <b>T = 2π√(L/g)</b>, so we can find g from L and T.',
+ how:['Fix the thread in a split cork in the clamp. L is measured from the cork to the centre of the bob.','Swing it through a small angle and time 20 oscillations. T = time ÷ 20.','Use g = 4π²L ÷ T². Repeat for other lengths and plot T² against L.'],
+ why:'T² = (4π²/g)·L is a straight line through the origin. The gradient is 4π²/g, so g = 4π² ÷ gradient.',
+ ctrls:[{k:'L',l:'Length of the pendulum L',min:30,max:120,step:5,v:60,u:'cm'}],K:3,
+ cam:{r:300,th:0,ph:1.35,t:[10,62,0]},
+ init(S){S.pts=[];S.tp=0;S.err=0;cur.newErr(S)},
+ newErr(S){S.err=(Math.random()-.5)*.5},
+ onchg(S,k){if(k==='L')cur.newErr(S)},
+ build(S){const st=M(0x555b60);box(30,2.2,20,0x2f3b44,12,1.1,0);cyl(.9,.9,150,st,12,76,0);box(26,1.4,1.4,st,0,150,0).position.x=0;
+  S.o.pg=grp(0,150,0);const cork=grp(0,150,0);cyl(1.2,1.2,3,0xc29a5b,0,0,0,cork).rotation.z=Math.PI/2;
+  S.o.th=cyl(.1,.1,1,0xeeeeee,0,0,0,S.o.pg);S.o.bob=sph(2.6,0xb5651d,0,0,0,S.o.pg);S.o.ln=box(.3,12,.3,0xc0262d,0,3,0);
+  label('split cork',-9,154,0,5);label('bob',10,20,0,5)},
+ upd(S,dt){const T=2*Math.PI*Math.sqrt(S.L/981);S.T=T;S.tp+=dt*cur.K;const th=.13*Math.sin(2*Math.PI*S.tp/T);S.o.pg.rotation.z=th;S.o.th.scale.y=S.L;S.o.th.position.y=-S.L/2;S.o.bob.position.y=-S.L-2.6;S.cnt=Math.floor(S.tp/T);S.o.ln.position.y=150-S.L-8},
+ read(S){const T=S.T||2*Math.PI*Math.sqrt(S.L/981),t=Math.round((20*T+S.err)*10)/10,Tm=t/20,g=4*Math.PI*Math.PI*(S.L/100)/(Tm*Tm);return{html:`L = <b>${S.L} cm</b> = ${fx(S.L/100,2)} m. The pendulum is shown ${cur.K}× faster than real life.<br>Time for 20 oscillations = <b>${fx(t,1)} s</b>, so T = ${fx(t,1)} ÷ 20 = <b>${fx(Tm,2)} s</b>, T² = ${fx(Tm*Tm,2)} s²<br>g = 4π²L ÷ T² = 4π² × ${fx(S.L/100,2)} ÷ ${fx(Tm*Tm,2)} = <b>${fx(g,1)} m/s²</b>`,row:[`L = ${S.L} cm, 20 oscillations in ${fx(t,1)} s`,`T = ${fx(Tm,2)} s, T² = ${fx(Tm*Tm,2)} s²`,`g = ${fx(g,1)} m/s²`]}},
+ onrec(S){const T=S.T,t=Math.round((20*T+S.err)*10)/10,Tm=t/20;S.pts=S.pts.filter(p=>p[0]!==S.L);S.pts.push([S.L,Tm*Tm])},
+ close:{h:230,draw(x,w,h,S){const o={xl:'Length L (cm)',yl:'T² (s²)',xm:120,ym:5,origin:true,xd:0,yd:1};graph(x,w,h,S.pts,o);if(S.pts.length>=2&&o.slope){x.fillStyle='#14303A';x.font='bold 12px sans-serif';x.textAlign='left';x.fillText('gradient = '+fx(o.slope*100,2)+' s²/m → g = 4π² ÷ gradient = '+fx(4*Math.PI*Math.PI/(o.slope*100),1)+' m/s²',62,24)}}},
+ demo:[{L:60}],work(S){const T=2*Math.PI*Math.sqrt(S.L/981),t=Math.round((20*T+S.err)*10)/10,Tm=t/20;return `L = ${fx(S.L/100,2)} m. Timed 20 oscillations: ${fx(t,1)} s, so T = ${fx(Tm,2)} s.<br>g = 4π²L ÷ T² = 39.5 × ${fx(S.L/100,2)} ÷ ${fx(Tm*Tm,2)} = <b>${fx(4*Math.PI*Math.PI*(S.L/100)/(Tm*Tm),1)} m/s²</b> (the true value is about 9.8). Change L, record each result, and the T² against L graph will give g again.`},
+ rand(S){S.L=rnd(30,120,5);cur.newErr(S);S.pts=[]},
+ learn:['T = 2π√(L/g). T does not depend on the mass of the bob for small swings.','Time 20 oscillations, then T = time ÷ 20.','g = 4π²L ÷ T², or g = 4π² ÷ gradient of the T²–L graph (L in metres).'],
+ mist:['Measuring L to the top of the bob instead of its centre.','Swinging through a large angle (keep it under about 10°).','Timing only a few oscillations.']});
+
+add({cat:'mech',name:'Knife edge, pivot & the principle of moments',short:'Moments (knife edge)',
+ does:'A metre rule balanced on a <b>knife edge</b> shows the principle of moments: when the rule balances, the clockwise moment equals the anticlockwise moment about the pivot.',
+ how:['Balance the empty rule on the knife edge: the centre of gravity is at the 50.0 cm mark.','Hang the unknown mass at a fixed mark. Slide the known 100 g mass along until the rule is level.','Measure both distances from the pivot. Then M × d₁ = 100 × d₂.'],
+ why:'Moment = force × perpendicular distance from the pivot. Balance means the turning effects are equal and opposite, so we can find an unknown mass.',
+ ctrls:[{k:'x',l:'Position of the known 100 g mass',min:50,max:100,step:.1,v:75,u:'cm mark'}],
+ cam:{r:150,th:0,ph:1.38,t:[0,12,0]},
+ init(S){cur.setup(S)},
+ setup(S){S.xu=pick([15,20,25]);const d1=50-S.xu,maxM=Math.floor(45*100/d1);S.M=rnd(25,Math.min(140,maxM),1);S.ang=0},
+ build(S){const st=M(0x555b60);box(30,2,16,0x2f3b44,0,1,0);box(3,14,3,st,0,8,0);const kn=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,4,3),M(0xaaaaaa));kn.rotation.x=Math.PI/2;kn.position.set(0,15.6,0);root.add(kn);label('knife edge (pivot)',0,3.6,0,4);
+  S.o.r=grp(0,16,0);box(100,2.6,.8,0xe3c77a,0,1.3,0,S.o.r);const t=rulerTex(100,22,{hh:.9,every:10,bg:'#f3e2a0'});const pl=new THREE.Mesh(new THREE.PlaneGeometry(100,2.6),new THREE.MeshBasicMaterial({map:t}));pl.position.set(0,1.3,.45);S.o.r.add(pl);
+  S.o.k=grp(0,0,0,S.o.r);S.o.u=grp(0,0,0,S.o.r);S.o.k.userData={};},
+ upd(S,dt){const d1=50-S.xu,d2=S.x-50,net=100*d2-S.M*d1,tar=Math.abs(net)<40?0:-clamp(net/1500,-.14,.14);S.ang+=(tar-S.ang)*Math.min(1,dt*4);S.o.r.rotation.z=S.ang;
+  const key=S.xu+'|'+S.M;if(S.key!==key){S.key=key;clr(S.o.u);const x=S.xu-50;cyl(.06,.06,9,0x333,x,-4.5,0,S.o.u);box(7,6,4,0xc08040,x,-12,0,S.o.u);label('? g',x,-12,3,2.6,S.o.u);S.o.ux=x}
+  clr(S.o.k);const xk=S.x-50;cyl(.06,.06,9,0x333,xk,-4.5,0,S.o.k);box(5,5,3.4,0x777c82,xk,-11.5,0,S.o.k);label('100 g',xk,-11.5,2.5,2.4,S.o.k)},
+ read(S){const d1=50-S.xu,d2=+(S.x-50).toFixed(1),net=100*d2-S.M*d1,bal=Math.abs(net)<40;return{html:`Pivot at 50.0 cm. Unknown mass at ${S.xu} cm, so d₁ = 50 − ${S.xu} = <b>${d1} cm</b>.<br>100 g mass at ${fx(S.x,1)} cm, so d₂ = ${fx(S.x,1)} − 50 = <b>${fx(d2,1)} cm</b>.<br>${bal?`<b style="color:#1F7A74">Balanced!</b> M × ${d1} = 100 × ${fx(d2,1)}, so M = <b>${fx(100*d2/d1,0)} g</b>`:(net>0?'The right side goes down (clockwise moment is bigger). Move the 100 g mass nearer the pivot.':'The left side goes down. Move the 100 g mass further from the pivot.')}`,row:bal?[`d₁ = ${d1} cm, d₂ = ${fx(d2,1)} cm, rule level`,`M = 100 × ${fx(d2,1)} ÷ ${d1} = ${fx(100*d2/d1,0)} g`,'Level rule means balanced']:null}},
+ demo:[{x:60},s=>({x:+(50+s.M*(50-s.xu)/100).toFixed(1)})],rand(S){cur.setup(S);S.x=rnd(55,95,.5)},
+ learn:['Moment = force × perpendicular distance from the pivot.','Balanced rule: clockwise moments = anticlockwise moments.','M₁ × d₁ = M₂ × d₂, so an unknown mass M = (known mass × d₂) ÷ d₁.'],
+ mist:['Measuring distances from the end of the rule instead of from the pivot.','Using the 50 cm mark as the pivot when the rule is not balanced there.','Not waiting for the rule to settle level.']});
+
+add({cat:'mech',name:'Spring balance (Newton meter)',short:'Spring balance',
+ does:'A spring balance measures <b>force</b> or <b>weight</b> directly in newtons. The weight of an object is W = mg, with g = 10 N/kg.',
+ how:['Hold it vertically and check the pointer is at zero with nothing hanging.','Hang the object gently on the hook and wait for the pointer to stop.','Read the scale with your eye level with the pointer. Correct for any zero error.'],
+ why:'A force stretches the spring, and the extension is proportional to the force (Hooke\'s law), so the scale is evenly marked in newtons.',
+ ctrls:[{k:'m',l:'Mass hanging on the hook',min:0,max:500,step:10,v:0,u:'g'},{k:'z',l:'Zero error of this balance',min:-.2,max:.2,step:.1,v:0,u:'N',fmt:v=>(v>0?'+':'')+fx(v,1)}],
+ cam:{r:68,th:0,ph:1.4,t:[0,36,0]},
+ build(S){const st=M(0x555b60);box(30,1.4,3,st,0,60,0);cyl(.8,.8,64,st,-12,30,0);S.o.sb=sbal(root,0,58,10,1,.2,'N');S.o.ms=grp(0,0,0,S.o.sb.hk);S.o.mk=''},
+ upd(S){const W=S.m/100+S.z;S.o.sb.set(W);if(S.o.mk!==S.m){S.o.mk=S.m;clr(S.o.ms);if(S.m>0){const s=1.4+S.m/500*1.6;box(s*1.6,s*1.6,s*1.2,0x8a6a3a,0,-2.5-s*.8,0,S.o.ms);label(S.m+' g',0,-2.5-s*.8,s*.7,1.8,S.o.ms)}}},
+ read(S){const W=S.m/100,rd=Math.round((W+S.z)*10)/10;return{html:`Mass = ${S.m} g = ${fx(S.m/1000,2)} kg<br>Pointer reads <b>${fx(rd,1)} N</b>${S.z?` (zero error ${S.z>0?'+':''}${fx(S.z,1)} N, so the true weight = <b>${fx(rd-S.z,1)} N</b>)`:''}<br>Check: W = mg = ${fx(S.m/1000,2)} × 10 = <b>${fx(W,1)} N</b>`,row:[`${S.m} g hanging`+(S.z?`, zero error ${fx(S.z,1)} N`:''),fx(rd-S.z,1)+' N','W = mg, g = 10 N/kg']}},
+ close:{h:180,draw(x,w,h,S){const W=S.m/100+S.z,sc=(h-30)/2.6,Y=v=>h/2-(v-W)*sc,cx=w*.32;x.fillStyle='#fbfbf4';x.fillRect(cx-60,0,150,h);x.strokeStyle='#222';x.fillStyle='#222';x.lineWidth=1.3;x.font='bold 14px sans-serif';x.textAlign='left';
+  for(let i=Math.floor((W-1.3)*5);i<=(W+1.3)*5;i++){const v=i/5,y=Y(v);if(v<-.001||v>10.001)continue;const mj=Math.abs(v-Math.round(v))<1e-6;x.beginPath();x.moveTo(cx,y);x.lineTo(cx+(mj?32:18),y);x.stroke();if(mj)x.fillText(Math.round(v)+' N',cx+40,y+5)}
+  x.strokeStyle='#c0262d';x.lineWidth=3;x.beginPath();x.moveTo(cx-60,Y(W));x.lineTo(cx+90,Y(W));x.stroke();x.fillStyle='#555';x.font='12px sans-serif';x.fillText('each small division = 0.2 N',cx+110,h-10);x.fillText('pointer',cx+110,Y(W)-6)}},
+ demo:[{m:0,z:0},{m:250}],rand(S){S.m=rnd(50,500,10);S.z=pick([-.1,0,0,.1])},
+ learn:['Weight in newtons = mass in kg × 10 (g = 10 N/kg).','A spring balance measures force. A top-pan balance measures mass.','Check the zero first and correct for zero error.'],
+ mist:['Reading while the object is still bouncing.','Not holding the balance vertically.','Confusing mass (kg) with weight (N).']});
+
+add({cat:'mech',name:'Inclined plane, trolley/block & friction',short:'Inclined plane',
+ does:'A sloping board lets us lift a load with a smaller force. We pull a block up at constant speed with a spring balance and compare the effort with the load.',
+ how:['Set the angle of the board and note the surface (smooth, wood or rough).','Read the effort F on the spring balance when the 10 N block moves up steadily.','Mechanical advantage = load ÷ effort. Velocity ratio = slope length ÷ height.'],
+ why:'On a slope the effort only has to balance the part of the weight along the slope plus friction. A steeper slope needs a bigger effort. Friction makes the effort bigger.',
+ ctrls:[{k:'ang',l:'Angle of the board',min:5,max:45,step:1,v:25,u:'°'},{k:'surf',l:'Surface of the board',v:.35,opts:[[.1,'Smooth (waxed)'],[.35,'Wood'],[.7,'Rough (sandpaper)']]}],
+ btns:[{l:'Release the block',fn:S=>{S.rel=1;S.s=0;S.vs=0}},{l:'Put it back',fn:S=>{S.rel=0;S.s=0;S.vs=0}}],
+ cam:{r:100,th:0,ph:1.42,t:[0,14,0]},
+ init(S){S.rel=0;S.s=0;S.vs=0},
+ build(S){const Lb=60;S.Lb=Lb;S.o.rp=grp(-30,0,0);S.o.bd=box(Lb,1.4,14,0xc9a272,Lb/2,-.7,0,S.o.rp);S.o.rp.userData={};
+  S.o.bl=grp(0,0,0,S.o.rp);box(9,5.5,7,0x6a7078,0,2.75,0,S.o.bl);label('10 N',0,3,4,2.2,S.o.bl);
+  S.o.sb=grp(0,0,0,S.o.rp);cyl(1.1,1.1,12,0xc9ced2,0,0,0,S.o.sb).rotation.z=Math.PI/2;S.o.dt=tex(128,64,()=>{});const dp=new THREE.Mesh(new THREE.PlaneGeometry(7,3.5),new THREE.MeshBasicMaterial({map:S.o.dt}));dp.position.set(0,0,1.2);S.o.sb.add(dp);
+  S.o.ht=bar([0,0,0],[0,5,0],.25,0xC0502F,root);S.o.hl=label('h',0,0,0,2.4);box(60,.6,16,0x8a6a3a,0,-.3,0);S.o.sk=-1},
+ upd(S,dt){const a=S.ang*D2R;S.o.rp.rotation.z=a;const mu=+S.surf;const slides=Math.tan(a)>mu;S.mu=mu;
+  if(S.rel){if(slides){S.vs+=9.8*(Math.sin(a)-mu*Math.cos(a))*dt*8;S.s=Math.min(S.Lb-8,S.s+S.vs*dt)}else{S.s=0;S.vs=0}}else{S.s=0;S.vs=0}
+  S.o.bl.position.set(S.s+10+5,0,0);S.o.sb.position.set(S.s+17+9,3.5,0);
+  const F=10*(Math.sin(a)+mu*Math.cos(a));S.F=F;const k=fx(F,1)+(S.rel?'r':'');if(k!==S.o.dk){S.o.dk=k;retex(S.o.dt,(x,w,h)=>{x.fillStyle='#b8c9a0';x.fillRect(0,0,w,h);x.fillStyle='#223';x.font='bold 36px monospace';x.textAlign='center';x.fillText(fx(F,1)+' N',w/2,h*.65)})}
+  const hh=S.Lb*Math.sin(a);S.o.ht.visible=false;S.o.hl.position.set(-30+S.Lb*Math.cos(a)+2,hh/2,3)},
+ read(S){const a=S.ang*D2R,mu=+S.surf,F=10*(Math.sin(a)+mu*Math.cos(a)),MA=10/F,VR=1/Math.sin(a),eff=MA/VR*100,sl=Math.tan(a)>mu;
+  return{html:`Angle ${S.ang}°, surface friction coefficient ${mu}.<br>Effort on the spring balance F = <b>${fx(F,1)} N</b> (load W = 10 N)<br>MA = load ÷ effort = 10 ÷ ${fx(F,1)} = <b>${fx(MA,2)}</b>; VR = length ÷ height = 1 ÷ sin ${S.ang}° = <b>${fx(VR,2)}</b><br>Efficiency = MA ÷ VR × 100 = <b>${fx(eff,0)} %</b><br>${sl?'On this slope the block <b>slides down</b> by itself when released: friction is too small to hold it.':'On this slope the block <b>stays put</b> when released: friction holds it.'}`,row:[`${S.ang}°, ${mu===.1?'smooth':mu===.35?'wood':'rough'} surface`,`F = ${fx(F,1)} N, MA = ${fx(MA,2)}`,`VR = ${fx(VR,2)}, efficiency ${fx(eff,0)} %`]}},
+ demo:[{ang:15,surf:.1},{ang:30},{surf:.7}],rand(S){S.ang=rnd(10,40,1);S.surf=pick([.1,.35,.7]);S.rel=0},
+ learn:['Effort on a slope F = W(sin θ + μ cos θ). Smoother surfaces need less effort.','MA = load ÷ effort. VR = slope length ÷ vertical height.','Efficiency = MA ÷ VR × 100 %. Friction makes the efficiency less than 100 %.'],
+ mist:['Pulling the block in jerks instead of at steady speed.','Pulling the balance at an angle to the slope.','Measuring the height along the slope instead of vertically.']});
+
+add({cat:'mech',name:'Eureka can, beaker & masses (Archimedes)',short:'Upthrust & density',
+ does:'A solid in water feels lighter. The loss in weight is the <b>upthrust</b>, equal to the weight of water displaced. From it we get the <b>relative density</b> of the solid.',
+ how:['Weigh the solid in air on a spring balance: W₁.','Lower it fully into water without touching the beaker and read W₂.','Upthrust U = W₁ − W₂. Relative density = W₁ ÷ U.'],
+ why:'Upthrust equals the weight of the water the solid pushes aside, and the solid\'s volume is the same as that water\'s volume. So W₁ ÷ U compares the solid\'s density with water\'s.',
+ ctrls:[{k:'mat',l:'Choose the solid',v:'2.7',opts:[['2.7','Aluminium'],['7.9','Iron'],['8.5','Brass'],['8.9','Copper']]},{k:'dip',l:'Lower the solid into the water',min:0,max:1,step:.01,v:0,fmt:v=>v<.02?'in air':v>.98?'fully under water':Math.round(v*100)+'% in'}],
+ cam:{r:70,th:0,ph:1.4,t:[0,28,0]},
+ init(S){S.vol=rnd(22,44,1)},
+ build(S){const st=M(0x555b60);box(30,1.4,3,st,0,70,0);cyl(.8,.8,74,st,-13,34,0);S.o.sb=sbal(root,0,68,5,1,.1,'N');S.o.ob=grp(0,0,0,S.o.sb.hk);S.o.th=cyl(.07,.07,1,0xeeeeee,0,0,0,S.o.ob);
+  S.o.bk=cyl(7.5,7.5,22,GLASS(.22),0,11,0);S.o.wt=cyl(7.2,7.2,1,0x3a8fd6,0,0,0,root,{transparent:true,opacity:.5});label('water',-9,14,0,2.4);S.o.cube=box(1,1,1,0xb0b4b8,0,-8,0,S.o.ob);S.o.ob.position.y=0;S.o.k=''},
+ upd(S){const rho=+S.mat,W=rho*S.vol/100,U=S.vol/100*S.dip,Wn=W-U;S.o.sb.set(Wn);const s=Math.cbrt(S.vol)*.9;S.o.cube.scale.set(s,s,s);S.o.cube.material.color.set({'2.7':0xc7ccd1,'7.9':0x5a5d62,'8.5':0xb08d3a,'8.9':0xb8693b}[S.mat]);
+  const Lt=3.5+30*S.dip;S.o.th.scale.y=Lt;S.o.th.position.y=-Lt/2;S.o.cube.position.y=-Lt-s/2;const hw=13+(S.dip*S.vol)/(Math.PI*7.2*7.2);S.o.wt.scale.y=hw;S.o.wt.position.y=hw/2},
+ read(S){const rho=+S.mat,W=rho*S.vol/100,U=S.vol/100*S.dip,Wn=W-U,full=S.dip>.98;return{html:`Weight in air W₁ = <b>${fx(W,2)} N</b><br>Reading now = <b>${fx(Wn,2)} N</b>${full?`<br>Upthrust U = ${fx(W,2)} − ${fx(Wn,2)} = <b>${fx(U,2)} N</b> (weight of water displaced)<br>Relative density = W₁ ÷ U = ${fx(W,2)} ÷ ${fx(U,2)} = <b>${fx(W/U,1)}</b><br>Density = ${fx(W/U*1000,0)} kg/m³`:'<br>Lower the solid fully under water, away from the sides.'}`,row:full?[`W₁ = ${fx(W,2)} N, W₂ = ${fx(Wn,2)} N`,`U = ${fx(U,2)} N`,`Relative density = ${fx(W/U,1)}`]:null}},
+ demo:[{dip:0},{dip:1}],rand(S){S.vol=rnd(22,44,1);S.mat=pick(['2.7','7.9','8.5','8.9']);S.dip=0},
+ learn:['Upthrust = weight in air − weight in water = weight of water displaced.','Relative density = weight in air ÷ upthrust (no units).','Density of water is 1 g/cm³ = 1000 kg/m³, so density = relative density × 1000 kg/m³.'],
+ mist:['Letting the solid touch the bottom or sides of the beaker.','Reading before the pointer has settled.','Forgetting that relative density has no units.']});
+
+/* ===== 3. LIGHT & OPTICS ===== */
+const dg=(x,u,y)=>[x,y||.2,-u];
+function arrow3(x,h,col,g,dash,w){w=w||.28;const a=dg(x,0),b=dg(x,h),s=Math.sign(h)||1;if(Math.abs(h)<.05)return;if(dash)dashed(a,b,w,col,g,12);else bar(a,b,w,col,g);bar(b,dg(x-.9,h-1.5*s),w,col,g);bar(b,dg(x+.9,h-1.5*s),w,col,g)}
+function snell(d,nr,n1,n2){const c=-(d[0]*nr[0]+d[1]*nr[1]),r=n1/n2,k=1-r*r*(1-c*c);if(k<0)return null;const t=r*c-Math.sqrt(k);return[r*d[0]+t*nr[0],r*d[1]+t*nr[1]]}
+function tracePoly(poly,o,d,n,maxEv){const pts=[o.slice()];let cur=o.slice(),dir=d.slice(),inside=false,ev=0;maxEv=maxEv||5;
+ while(ev++<maxEv){let best=null;for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],ex=b[0]-a[0],ey=b[1]-a[1],den=dir[0]*ey-dir[1]*ex;if(Math.abs(den)<1e-9)continue;const t=((a[0]-cur[0])*ey-(a[1]-cur[1])*ex)/den,s=((a[0]-cur[0])*dir[1]-(a[1]-cur[1])*dir[0])/den;if(t>1e-5&&s>=-1e-9&&s<=1+1e-9&&(!best||t<best.t)){const L=Math.hypot(ex,ey);best={t,nx:ey/L,ny:-ex/L}}}
+  if(!best)break;cur=[cur[0]+dir[0]*best.t,cur[1]+dir[1]*best.t];pts.push(cur.slice());const out=[best.nx,best.ny];
+  if(!inside){const nd=snell(dir,out,1,n);if(!nd)break;dir=nd;inside=true}else{const nd=snell(dir,[-out[0],-out[1]],n,1);if(nd){dir=nd;inside=false;pts.push([cur[0]+dir[0]*60,cur[1]+dir[1]*60]);return{pts,dir,tir:ev>2}}else{const dp=dir[0]*out[0]+dir[1]*out[1];dir=[dir[0]-2*dp*out[0],dir[1]-2*dp*out[1]]}}}
+ pts.push([cur[0]+dir[0]*60,cur[1]+dir[1]*60]);return{pts,dir}}
+function lensGeo(f,R,thick){const pts=[],n=14;const cv=f>0;const ed=cv?.35:1.1,c=cv?thick:.25;const prof=r=>ed+(c-ed)*(1-(r/R)**2);
+ for(let i=0;i<=n;i++){const r=R*i/n;pts.push(new THREE.Vector2(r,prof(r)/2))}for(let i=n;i>=0;i--){const r=R*i/n;pts.push(new THREE.Vector2(r,-prof(r)/2))}
+ const g=new THREE.LatheGeometry(pts,40);g.rotateZ(Math.PI/2);return g}
+function paper(w,d,c){box(w,.1,d,c||0xffffff,0,.05,0)}
+
+add({cat:'light',name:'Ray box & low-voltage power supply',short:'Ray box',
+ does:'A ray box makes thin beams of light, called rays, from a lamp behind slits. It runs from a <b>12 V low-voltage power supply</b>, never from the mains.',
+ how:['Connect the ray box to the 12 V a.c. or d.c. terminals of the power supply and switch on.','Put the box on white paper and choose a slit plate: one slit gives a single ray, three or five slits give a set of rays.','Turn the voltage down or switch off when finished: the box gets hot.'],
+ why:'A narrow bright ray is easy to trace with pencil marks, so we can measure angles of incidence, reflection and refraction.',
+ ctrls:[{k:'slit',l:'Slit plate',v:'1',opts:[['1','One slit: a single ray'],['3','Three slits: parallel rays'],['5','Five slits: a parallel beam'],['cv','Three rays, converging'],['dv','Three rays, diverging']]},{k:'V',l:'Voltage on the power supply',min:0,max:12,step:2,v:12,u:'V'}],
+ btns:[{l:'Switch on / off',fn:S=>S.on=S.on?0:1}],
+ cam:{r:112,th:0,ph:.6,t:[-8,0,0]},
+ init(S){S.on=1},
+ build(S){paper(70,40,0xf2f2ee);const bx=grp(-30,0,0);box(13,7,9,0x2a2f33,0,3.5,0,bx);box(1,5,7,0x555b60,6.7,3.2,0,bx);S.o.gl=sph(1.6,0xffd54a,-4,4,0,bx);cyl(.8,.8,2,0x555b60,-5,8,0,bx);label('ray box',-30,12,0,2.2);
+  const ps=grp(-52,0,-10);box(14,7,10,0x365f7a,0,3.5,0,ps);S.o.kn=cyl(2,2,1.4,0xdddddd,0,3.5,5.4,ps);S.o.kn.rotation.x=Math.PI/2;box(.5,2,.3,0x222222,0,3.5,6.2,ps);label('power supply 12 V',-52,10,-10,2.2);cyl(.5,.5,.4,0xcc2222,3,1.5,5.2,ps).rotation.x=Math.PI/2;cyl(.5,.5,.4,0x111111,5,1.5,5.2,ps).rotation.x=Math.PI/2;
+  tube([[-47,2,-4],[-42,1.2,2],[-38,2,2],[-36,3,0]],.25,0x222222);S.o.dy=grp(0,0,0);S.key=''},
+ upd(S){const lit=S.on&&S.V>0,k=[S.slit,S.V,S.on].join();S.o.gl.material.emissive=new THREE.Color(lit?0xffcc33:0x000000);S.o.gl.material.emissiveIntensity=lit?S.V/12:0;S.o.kn.rotation.y=S.V*.2;
+  if(k===S.key)return;S.key=k;const g=S.o.dy;clr(g);if(!lit)return;const q=S.V/12,col=new THREE.Color().setRGB(1,.55+.4*q,.1+.3*q),w=.15+.12*q,x0=-23.3;const ys={'1':[0],'3':[-2.5,0,2.5],'5':[-4,-2,0,2,4],cv:[-2.5,0,2.5],dv:[-2.5,0,2.5]}[S.slit];
+  ys.forEach(u=>{let a=dg(x0,u),b=dg(34,u);if(S.slit==='cv')b=dg(34,u*(1-(34-x0)/36));if(S.slit==='dv')b=dg(34,u+u*(34-x0)/25);bar(a,b,w,col,g,.12)})},
+ read(S){const lit=S.on&&S.V>0,n={'1':'one ray','3':'three parallel rays','5':'a parallel beam of five rays',cv:'three converging rays',dv:'three diverging rays'}[S.slit];return{html:`Supply: <b>${S.V} V</b>, ${S.on?'switched on':'switched off'}.<br>${lit?`The ray box makes <b>${n}</b>. ${S.V<12?'The lamp is dimmer because the voltage is lower.':''}`:'No light: switch on and turn the voltage up.'}`,row:lit?[`${S.V} V, ${n}`,'Rays visible on the paper','Use 12 V a.c. or d.c. only, never the mains']:null}},
+ demo:[{on:1,V:4,slit:'1'},{V:12,slit:'3'},{slit:'cv'},{slit:'dv'},{slit:'5'}],rand(S){S.slit=pick(['1','3','5','cv','dv']);S.V=pick([6,8,10,12]);S.on=1},
+ learn:['A ray box gives narrow rays of light for ray tracing.','It must be connected to the 12 V low-voltage supply, not the mains.','Parallel, converging and diverging beams are made with different slit plates.'],
+ mist:['Plugging the ray box into the mains.','Touching the hot lamp housing.','Using a dim lamp so the ray is hard to see.']});
+
+add({cat:'light',name:'Plane, concave & convex mirrors',short:'Mirrors',
+ does:'A mirror forms an image. The position and size of the image depend on the type of mirror and on where the object is. Concave mirrors have a real focus; convex mirrors have a virtual one.',
+ how:['Choose a mirror. The object is the upright arrow in front of it.','Draw two rays from the tip: one parallel to the axis, one to the pole of the mirror.','Where the reflected rays meet (or appear to meet) is the tip of the image.'],
+ why:'Any two rays whose paths we know are enough to find the image. Rays that only seem to meet behind the mirror, drawn dashed, make a virtual image.',
+ ctrls:[{k:'t',l:'Type of mirror',v:'cc',opts:[['pl','Plane mirror'],['cc','Concave mirror, f = 10 cm'],['cx','Convex mirror, f = −10 cm']]},{k:'u',l:'Object distance u',min:4,max:40,step:1,v:25,u:'cm'}],
+ cam:{r:100,th:0,ph:.38,t:[-8,0,0]},
+ init(S){S.f=10;S.key=''},
+ f_(S){return S.t==='cc'?S.f:S.t==='cx'?-S.f:1e9},
+ img(S){const f=cur.f_(S);if(S.t==='pl')return{v:-S.u,hi:4,inf:0};if(Math.abs(S.u-f)<.4)return{v:0,hi:0,inf:1};const v=S.u*f/(S.u-f);return{v,hi:-4*v/S.u,inf:0}},
+ build(S){paper(110,56);S.o.d=grp(0,0,0);S.o.m=grp(0,0,0);S.o.k=''},
+ upd(S){const key=[S.t,S.u].join();if(key===S.key)return;S.key=key;const g=S.o.d;clr(g);clr(S.o.m);const f=cur.f_(S),im=cur.img(S),h=4,R=2*Math.abs(f);
+  bar(dg(-52,0),dg(28,0),.12,0x666666,g);
+  if(S.t==='pl')box(.5,2.5,18,0xaab4bb,0,1.3,0,S.o.m);else{const geo=new THREE.CylinderGeometry(R,R,2.5,60,1,true,S.t==='cc'?Math.PI/2-Math.asin(8/R):-Math.PI/2-Math.asin(8/R),2*Math.asin(8/R));const mm=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0xc7d2d8,metalness:.2,roughness:.25,side:THREE.DoubleSide}));mm.position.set(S.t==='cc'?-R:R,1.3,0);S.o.m.add(mm)}
+  if(S.t!=='pl'){[[-f,'F'],[-2*f,'C']].forEach(([x,t])=>{if(S.t==='cx'){x=-x}box(.3,.3,1.6,0x333333,x,.2,0,g);label(t,x,.6,2.6,1.7,g)})}
+  box(.3,.3,1.6,0x333333,0,.2,0,g);label('P',0,.6,2.6,1.7,g);
+  arrow3(-S.u,h,0x1b5fb3,g);label('object',-S.u,.6,-h-2.6,1.8,g);
+  if(im.inf){bar(dg(-S.u,h),dg(0,h),.16,0xd62828,g);bar(dg(0,h),dg(-40,h),.16,0xd62828,g);bar(dg(-S.u,h),dg(0,0),.16,0x2a8f4a,g);bar(dg(0,0),dg(-40,-h),.16,0x2a8f4a,g);return}
+  const tip=[-im.v,im.hi],rc=0xd62828,gc=0x2a8f4a,realI=im.v>0&&S.t!=='pl';
+  [[[0,h],rc],[[0,0],gc]].forEach(([H,c])=>{bar(dg(-S.u,h),dg(H[0],H[1]),.16,c,g);
+   if(realI)bar(dg(H[0],H[1]),dg(tip[0],tip[1]),.16,c,g);
+   else{const dx=H[0]-tip[0],dy=H[1]-tip[1],L=Math.hypot(dx,dy)||1;bar(dg(H[0],H[1]),dg(H[0]+dx/L*45,H[1]+dy/L*45),.16,c,g);dashed(dg(H[0],H[1]),dg(tip[0],tip[1]),.14,c,g,16)}});
+  const real=im.v>0&&S.t!=='pl';arrow3(-im.v,im.hi,real?0xc0392b:0x888888,g,!real);label('image',-im.v,.6,-im.hi+(im.hi>0?-2.6:2.8),1.8,g)},
+ read(S){const im=cur.img(S),f=cur.f_(S),nm={pl:'plane',cc:'concave',cx:'convex'}[S.t];if(im.inf)return{html:`Object at the focus (u = f = 10 cm): the reflected rays are <b>parallel</b>, so the image is at infinity.`,row:null};
+  const real=im.v>0&&S.t!=='pl',m=Math.abs(im.hi/4);const sz=m>1.02?'magnified':m<.98?'diminished':'same size';return{html:`${nm} mirror, u = <b>${S.u} cm</b>${S.t==='pl'?'':`, f = ${fx(Math.abs(f),0)} cm`}<br>v = <b>${fx(Math.abs(im.v),1)} cm</b> ${real?'in front of the mirror':'behind the mirror'}<br>Image: <b>${real?'real':'virtual'}, ${im.hi>0?'upright':'inverted'}, ${sz}</b> (m = ${fx(m,2)})${S.t==='pl'?'<br>Plane mirror: the image is as far behind the mirror as the object is in front.':''}`,row:[`${nm} mirror, u = ${S.u} cm`,`v = ${fx(Math.abs(im.v),1)} cm, ${real?'real':'virtual'}, ${im.hi>0?'upright':'inverted'}, ${sz}`,S.t==='pl'?'v = u':'1/u + 1/v = 1/f']}},
+ demo:[{t:'cc',u:30},{u:15},{u:6},{t:'cx',u:20},{t:'pl',u:15}],rand(S){S.t=pick(['pl','cc','cx']);S.u=rnd(4,40,1)},
+ learn:['A concave mirror gives a real, inverted image when the object is beyond F, and a virtual, upright, magnified image when it is inside F.','A convex mirror always gives a virtual, upright, diminished image.','A plane mirror gives a virtual, upright image as far behind the mirror as the object is in front.'],
+ mist:['Drawing the reflected ray from the wrong point on the mirror.','Forgetting that a virtual image is drawn with dashed lines.','Mixing up F and C: C is twice as far as F.']});
+
+add({cat:'light',name:'Converging & diverging lenses',short:'Lenses',
+ does:'A lens bends light to form an image. A <b>converging (convex)</b> lens brings parallel rays to a focus; a <b>diverging (concave)</b> lens spreads them out.',
+ how:['Choose a lens. The object is the upright arrow on the left of the lens.','Draw a ray parallel to the axis (it bends through the focus) and a ray through the centre (it goes straight).','The image is where the two rays meet, or appear to meet if drawn back as dashed lines.'],
+ why:'A ray through the optical centre passes almost undeviated, and a ray parallel to the axis passes through the focus, so we can always find the image with just two rays.',
+ ctrls:[{k:'t',l:'Type of lens',v:'cv',opts:[['cv','Converging lens, f = 10 cm'],['dv','Diverging lens, f = −10 cm']]},{k:'u',l:'Object distance u',min:4,max:40,step:1,v:25,u:'cm'}],
+ cam:{r:105,th:0,ph:.38,t:[0,0,0]},
+ init(S){S.f=10;S.key=''},
+ img(S){const f=S.t==='cv'?S.f:-S.f;if(Math.abs(S.u-f)<.4)return{inf:1,v:0,hi:0,f};const v=S.u*f/(S.u-f);return{v,hi:-4*v/S.u,f}},
+ build(S){paper(110,56);S.o.d=grp(0,0,0);S.o.lg=grp(0,0,0);S.o.k=''},
+ upd(S){const key=[S.t,S.u].join();if(key===S.key)return;S.key=key;const g=S.o.d;clr(g);clr(S.o.lg);const im=cur.img(S),f=im.f,h=4;
+  const ls=new THREE.Mesh(lensGeo(f,8,2.4),GLASS(.45));ls.position.set(0,5,0);ls.rotation.y=0;S.o.lg.add(ls);box(.8,5,2.5,0x555b60,0,2.5,0,S.o.lg);
+  bar(dg(-52,0),dg(52,0),.12,0x666666,g);[[-Math.abs(f),'F'],[Math.abs(f),'F'],[-2*Math.abs(f),'2F'],[2*Math.abs(f),'2F']].forEach(([x,t])=>{box(.3,.3,1.6,0x333333,x,.2,0,g);label(t,x,.6,2.6,1.7,g)});
+  arrow3(-S.u,h,0x1b5fb3,g);label('object',-S.u,.6,-h-2.6,1.8,g);
+  const rc=0xd62828,gc=0x2a8f4a;
+  if(im.inf){bar(dg(-S.u,h),dg(0,h),.16,rc,g);bar(dg(0,h),dg(40,h-h/f*40*(f>0?1:-1)*0+(f>0?-h/f*40:h/(-f)*40)),.16,rc,g);bar(dg(-S.u,h),dg(40,-h*(40+S.u)/S.u),.16,gc,g);return}
+  const tip=[im.v,im.hi],real=im.v>0&&f>0;
+  [[[0,h],rc],[[0,0],gc]].forEach(([H,c])=>{bar(dg(-S.u,h),dg(H[0],H[1]),.16,c,g);
+   if(real)bar(dg(H[0],H[1]),dg(tip[0],tip[1]),.16,c,g);
+   else{const dx=H[0]-tip[0],dy=H[1]-tip[1],L=Math.hypot(dx,dy)||1;bar(dg(H[0],H[1]),dg(H[0]+dx/L*45,H[1]+dy/L*45),.16,c,g);dashed(dg(H[0],H[1]),dg(tip[0],tip[1]),.14,c,g,16)}});
+  arrow3(tip[0],tip[1],real?0xc0392b:0x888888,g,!real);label('image',tip[0],.6,-tip[1]+(tip[1]>0?-2.6:2.8),1.8,g)},
+ read(S){const im=cur.img(S);if(im.inf)return{html:'Object at the focus: the rays leave the lens <b>parallel</b>, so the image is at infinity.',row:null};const real=im.v>0&&im.f>0,m=Math.abs(im.hi/4),sz=m>1.02?'magnified':m<.98?'diminished':'same size';
+  return{html:`${S.t==='cv'?'Converging':'Diverging'} lens, u = <b>${S.u} cm</b>, f = ${fx(Math.abs(im.f),0)} cm<br>1/v = 1/f − 1/u gives v = <b>${fx(Math.abs(im.v),1)} cm</b> ${real?'on the far side (screen side)':'on the same side as the object'}<br>Image: <b>${real?'real':'virtual'}, ${im.hi>0?'upright':'inverted'}, ${sz}</b> (m = ${fx(m,2)})`,row:[`${S.t==='cv'?'Converging':'Diverging'} lens, u = ${S.u} cm`,`v = ${fx(Math.abs(im.v),1)} cm, ${real?'real':'virtual'}, ${im.hi>0?'upright':'inverted'}, ${sz}`,'1/f = 1/u + 1/v (real-is-positive)']}},
+ demo:[{t:'cv',u:30},{u:20},{u:10.5},{u:6},{t:'dv',u:20}],rand(S){S.t=pick(['cv','dv']);S.u=rnd(4,40,1)},
+ learn:['A converging lens makes a real, inverted image when the object is beyond F, and a virtual, magnified image when it is inside F (a magnifying glass).','A diverging lens always makes a virtual, upright, diminished image.','Lens formula: 1/f = 1/u + 1/v (real-is-positive). Magnification m = v ÷ u.'],
+ mist:['Drawing the central ray bent. It goes straight through.','Not extending rays back with dashed lines for a virtual image.','Putting the object closer than F and expecting an image on a screen.']});
+
+function refrDraw(S,g,mode){}
+add({cat:'light',name:'Rectangular & semicircular glass blocks',short:'Glass blocks',
+ does:'Light bends (refracts) when it passes between air and glass. In a <b>rectangular block</b> the ray comes out parallel to the way in but shifted sideways. A <b>semicircular block</b> shows the critical angle and total internal reflection.',
+ how:['Choose the block. Move the angle of incidence i and watch the ray inside the glass.','Rectangular block: measure i and r from the normal. Then n = sin i ÷ sin r.','Semicircular block: raise i from inside the glass until the ray just grazes the flat face: that i is the critical angle c, with sin c = 1/n.'],
+ why:'Light slows down in glass, so it bends towards the normal on entering. Beyond the critical angle, none can escape and it is all reflected back.',
+ ctrls:[{k:'mode',l:'Which block?',v:'blk',opts:[['blk','Rectangular block'],['sc','Semicircular block']]},{k:'i',l:'Angle of incidence i',min:0,max:89,step:1,v:40,u:'°'}],
+ cam:{r:75,th:0,ph:.42,t:[0,0,0]},
+ init(S){S.n=rnd(1.48,1.62,.01);S.key=''},
+ build(S){paper(70,46,0xf2f2ee);S.o.d=grp(0,0,0);S.o.b=grp(0,0,0)},
+ upd(S){const key=[S.mode,S.i,S.n].join();if(key===S.key)return;S.key=key;const g=S.o.d;clr(g);clr(S.o.b);const i=S.i*D2R,red=0xd62828,nrm=0x555555;
+  if(S.mode==='blk'){box(16,2,8,GLASS(.4),0,1.1,0,S.o.b);const poly=[[-8,-4],[8,-4],[8,4],[-8,4]],d=[Math.sin(i),-Math.cos(i)],o=[-Math.sin(i)*18,4+Math.cos(i)*18];const tr=tracePoly(poly,o,d,S.n);
+   for(let q=0;q<tr.pts.length-1;q++)bar(dg(...tr.pts[q]),dg(...tr.pts[q+1]),.16,red,g);dashed(dg(0,12),dg(0,-12),.1,nrm,g,30);label('normal',2.5,.3,-10.5,1.5,g);
+   const e=tr.pts[2];if(e)dashed(dg(e[0],e[1]+6),dg(e[0],e[1]-6),.1,nrm,g,12);label('air',-16,.3,-9,1.8,g);label('glass',-16,.3,0,1.8,g)}
+  else{const geo=new THREE.CylinderGeometry(7,7,2,48,1,false,-Math.PI/2,Math.PI);const gm=new THREE.Mesh(geo,GLASS(.4));gm.position.y=1.1;S.o.b.add(gm);const c=Math.asin(1/S.n),ang=S.i*D2R,ox=-7*Math.sin(ang),ou=-7*Math.cos(ang);
+   bar(dg(ox,ou),dg(0,0),.16,red,g);dashed(dg(0,10),dg(0,-10),.1,nrm,g,30);
+   const s=S.n*Math.sin(ang);if(s<1){const r=Math.asin(s);bar(dg(0,0),dg(Math.sin(r)*14,Math.cos(r)*14),.16,red,g);bar(dg(0,0),dg(Math.sin(ang)*7,-Math.cos(ang)*7),.08+.14*Math.pow(Math.sin(ang-0)*0+.15+Math.sin(ang)*.2,1),0xff9a9a,g)}
+   else{bar(dg(0,0),dg(Math.sin(ang)*14,-Math.cos(ang)*14),.18,red,g);}
+   label('air',-14,.3,-4,1.8,g);label('glass',-14,.3,4,1.8,g)}},
+ read(S){const n=S.n,i=S.i*D2R;if(S.mode==='blk'){const r=Math.asin(Math.sin(i)/n),rm=Math.round(r/D2R*2)/2,sh=6*Math.sin(i-r)/Math.cos(r);return{html:`i = <b>${S.i}°</b>, r = <b>${fx(rm,1)}°</b> (measured from the normal)<br>n = sin i ÷ sin r = ${fx(Math.sin(i),3)} ÷ ${fx(Math.sin(rm*D2R),3)} = <b>${S.i?fx(Math.sin(i)/Math.sin(rm*D2R),2):'-'}</b><br>The emergent ray is parallel to the incident ray. Sideways shift = <b>${fx(sh,1)} cm</b>.`,row:S.i>=10?[`Rectangular block, i = ${S.i}°`,`r = ${fx(rm,1)}°, n = ${fx(Math.sin(i)/Math.sin(rm*D2R),2)}`,'Ray emerges parallel, shifted sideways']:null}}
+  const c=Math.asin(1/n)/D2R,s=n*Math.sin(i),st=Math.abs(S.i-c)<=.5?'The ray just <b>grazes</b> the flat face: i is the critical angle.':S.i<c?`Part of the ray leaves into the air at r = ${fx(Math.asin(s)/D2R,1)}°, and part is reflected.`:'<b>Total internal reflection:</b> no light escapes, and all of it is reflected.';
+  return{html:`Ray going from glass to air, i = <b>${S.i}°</b>.<br>${st}<br>The critical angle of this glass is c = <b>${fx(c,1)}°</b>, so n = 1 ÷ sin c = ${fx(1/Math.sin(c*D2R),2)}.`,row:Math.abs(S.i-c)<=1.5||S.i>c?[`Semicircular block, i = ${S.i}°`,Math.abs(S.i-c)<=1.5?`Critical angle c ≈ ${S.i}°`:'Total internal reflection',`n = 1 ÷ sin c = ${fx(1/Math.sin(c*D2R),2)}`]:null}},
+ demo:[{mode:'blk',i:20},{i:45},{i:65},{mode:'sc',i:20},s=>({i:Math.round(Math.asin(1/s.n)/D2R)}),{i:70}],rand(S){S.n=rnd(1.48,1.62,.01);S.i=rnd(15,70,1)},
+ learn:['Refraction: sin i ÷ sin r = n. Glass has n ≈ 1.5.','In a rectangular block the emergent ray is parallel to the incident ray but shifted sideways.','Critical angle c: sin c = 1/n. For i > c there is total internal reflection.'],
+ mist:['Measuring angles from the surface instead of from the normal.','Using a ray along the normal (i = 0) and getting no information.','Forgetting that total internal reflection needs light to go from glass to air.']});
+
+add({cat:'light',name:'Triangular glass prism',short:'Prism',
+ does:'A prism bends light twice, so the ray is <b>deviated</b> towards the base. White light is also split into colours: <b>dispersion</b>. Violet bends most and red least.',
+ how:['Choose a ray direction (angle of incidence i) on the first face.','Measure the angle between the incident ray and the emergent ray. That is the angle of deviation D.','Change i and find the smallest D (minimum deviation). Then n = sin((A + D) ÷ 2) ÷ sin(A ÷ 2).'],
+ why:'The deviation is smallest when the ray passes symmetrically through the prism. At that point the formula for n is easiest and most accurate.',
+ ctrls:[{k:'mode',l:'Light used',v:'one',opts:[['one','One colour (single ray)'],['white','White light (dispersion)']]},{k:'i',l:'Angle of incidence i',min:35,max:80,step:1,v:50,u:'°'}],
+ cam:{r:70,th:0,ph:.42,t:[0,0,0]},
+ init(S){S.n=rnd(1.5,1.56,.01);S.key=''},
+ build(S){paper(70,46,0xf2f2ee);S.o.d=grp(0,0,0);const sh=new THREE.Shape();sh.moveTo(-5,-2.89);sh.lineTo(5,-2.89);sh.lineTo(0,5.77);sh.closePath();const ge=new THREE.ExtrudeGeometry(sh,{depth:2,bevelEnabled:false});
+  ge.rotateX(-Math.PI/2);const pm=new THREE.Mesh(ge,GLASS(.4));root.add(pm);label('A = 60°',0,.4,-9,1.8)},
+ prismPoly(){return[[-5,-2.89],[5,-2.89],[0,5.77]]},
+ trace(S,n){const poly=cur.prismPoly(),M0=[-2.5,1.443],a=(-30+S.i)*D2R,d=[Math.cos(a),Math.sin(a)];return tracePoly(poly,[M0[0]-d[0]*16,M0[1]-d[1]*16],d,n)},
+ devOf(S,n){const t=cur.trace(S,n),a=Math.atan2(t.dir[1],t.dir[0]),a0=(-30+S.i)*D2R;return{D:(a0-a)/D2R,t}},
+ upd(S){const key=[S.mode,S.i,S.n].join();if(key===S.key)return;S.key=key;const g=S.o.d;clr(g);const cols=S.mode==='white'?[[S.n-.012,0xd62828],[S.n,0x2fa84a],[S.n+.012,0x6a2fd6]]:[[S.n,0xd62828]];
+  cols.forEach(([n,c],idx)=>{const t=cur.trace(S,n);for(let q=0;q<t.pts.length-1;q++){if(idx>0&&q<2&&S.mode==='white'&&false)continue;bar(dg(...t.pts[q]),dg(...t.pts[q+1]),idx==0||S.mode!=='white'?.16:.14,(S.mode==='white'&&q==0)?0xf0b400:c,g)}});
+  if(S.mode==='white'){label('violet',16,.3,-2,1.5,g,'#6a2fd6');label('red',16,.3,-6,1.5,g,'#d62828')}
+  const m=[-2.5,1.443];dashed(dg(m[0]-4,m[1]+2.3),dg(m[0]+4,m[1]-2.3),.1,0x555555,g,10)},
+ read(S){const r=cur.devOf(S,S.n),A=60,D=r.D,sym=Math.abs(S.i-(A+D)/2)<2;const best=cur.minDev(S);return{html:`i = <b>${S.i}°</b>, A = 60°. Measured angle of deviation D = <b>${fx(D,1)}°</b>${S.mode==='white'?'<br>White light spreads into a spectrum: red bends least, violet most.':''}<br>${sym?'<b style="color:#1F7A74">This is close to minimum deviation</b> (the ray goes through symmetrically).':'Change i to find the smallest D.'}<br>${sym?`n = sin((A + D) ÷ 2) ÷ sin(A ÷ 2) = sin ${fx((A+D)/2,1)}° ÷ sin 30° = <b>${fx(Math.sin((A+D)/2*D2R)/Math.sin(30*D2R),2)}</b>`:''}`,row:[`i = ${S.i}°`,`D = ${fx(D,1)}°`+(sym?`, n = ${fx(Math.sin((A+D)/2*D2R)/.5,2)}`:''),sym?'Minimum deviation':'Not yet minimum']}},
+ minDev(S){let b=99;for(let i=35;i<=80;i++){const d=cur.devOf({i},S.n).D;if(d<b)b=d}return b},
+ demo:[{mode:'one',i:38},{i:48},{i:52},{mode:'white'},{i:62}],rand(S){S.n=rnd(1.5,1.56,.01);S.i=rnd(35,80,1);S.mode='one'},
+ learn:['A prism deviates a ray towards its base. D is the angle between the incident and emergent rays.','White light is dispersed into a spectrum: red is deviated least, violet most.','At minimum deviation n = sin((A + D) ÷ 2) ÷ sin(A ÷ 2).'],
+ mist:['Measuring D from the normal instead of from the original direction.','Not finding the true minimum by trying several angles.','Mixing up which colour bends the most.']});
+
+add({cat:'light',name:'White screen & optical bench (metre-rule stand)',short:'Optical bench',
+ does:'On an optical bench the <b>object, lens and screen</b> slide along a metre rule so we can read the distances. We move the screen until the image is sharp, then find the focal length of the lens.',
+ how:['Place the lit cross-wire object at the 10.0 cm mark and put the lens a little more than one focal length away.','Move the screen until the image is as sharp as possible. Read the lens and screen positions.','u = lens − object, v = screen − lens. Then f = uv ÷ (u + v).'],
+ why:'A sharp image on the screen means the screen is exactly at the image position. Using the lens formula with the readings gives f, and repeating for several u values reduces error.',
+ ctrls:[{k:'lens',l:'Lens position',min:22,max:60,step:.5,v:36,u:'cm'},{k:'scr',l:'Screen position',min:25,max:100,step:.5,v:80,u:'cm'}],
+ cam:{r:118,th:0,ph:.85,t:[55,6,0]},
+ init(S){S.f=rnd(10,15,.5);S.O=10},
+ build(S){const bench=ruler(110,4,22,root,0,3,6,{top:true});bench.position.y=3;box(112,3,5,0x555b60,55,1.5,6);
+  const lamp=grp(10,0,0);box(7,9,7,0x2a2f33,-3,5,0,lamp);S.o.lampg=sph(1.2,0xffd54a,0,5,0,lamp,{emissive:0xffcc33});box(.3,4,.3,0x111,.3,5,0,lamp);box(.3,.3,4,0x111,.3,5,0,lamp);label('object (lit cross-wire)',8,13,0,2.4);
+  S.o.lg=grp(40,0,0);S.o.lm=new THREE.Mesh(lensGeo(1,5,2.4),GLASS(.5));S.o.lm.position.y=8;S.o.lg.add(S.o.lm);box(.8,6,3,0x555b60,0,3,0,S.o.lg);label('lens',40,15.5,0,2.4);
+  S.o.sg=grp(80,0,0);box(.8,13,11,0xf8f8f2,0,9.5,0,S.o.sg);box(3,3,5,0x555b60,0,1.5,0,S.o.sg);S.o.tx=tex(256,256,()=>{});const pl=new THREE.Mesh(new THREE.PlaneGeometry(10.5,12.5),new THREE.MeshBasicMaterial({map:S.o.tx}));pl.rotation.y=-Math.PI/2;pl.position.set(-.45,9.5,0);S.o.sg.add(pl);label('screen',80,17,0,2.4);S.o.dk=''},
+ upd(S){S.o.lg.position.x=S.lens;S.o.sg.position.x=S.scr;const u=S.lens-S.O,f=S.f;let v=u>f+.05?u*f/(u-f):0,vpos=S.lens+v,off=v?Math.abs(S.scr-vpos):99,m=v?v/u:0;S.v=v;S.sharp=v&&off<.5;const key=[S.lens,S.scr].join();if(key===S.o.dk)return;S.o.dk=key;
+  const bl=Math.min(30,off*3.2);retex(S.o.tx,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);if(!v||off>40)return;const sc=clamp(m,.2,3)*1.0,n=bl<1?1:10;x.save();x.translate(w/2,h/2);x.scale(-sc*.9,sc*.9);x.rotate(Math.PI);x.globalAlpha=1/Math.sqrt(n);x.strokeStyle='#b5260d';x.fillStyle='#b5260d';x.lineWidth=5;for(let k=0;k<n;k++){const a=k/n*6.283,rx=Math.cos(a)*bl/(sc*.9)*2,ry=Math.sin(a)*bl/(sc*.9)*2;x.save();x.translate(rx,ry);x.beginPath();x.moveTo(0,-70);x.lineTo(0,70);x.moveTo(-50,0);x.lineTo(50,0);x.stroke();x.beginPath();x.moveTo(0,-95);x.lineTo(-14,-70);x.lineTo(14,-70);x.fill();x.restore()}x.restore()})},
+ read(S){const u=+(S.lens-S.O).toFixed(1),v=+(S.scr-S.lens).toFixed(1);const noimg=u<=S.f+.05;return{html:`Object at <b>${fx(S.O,1)} cm</b>, lens at <b>${fx(S.lens,1)} cm</b>, screen at <b>${fx(S.scr,1)} cm</b><br>u = ${fx(u,1)} cm, v = ${fx(v,1)} cm<br>${noimg?'The object is at or inside the focus: no real image can be caught on the screen. Move the lens further away.':S.sharp?`<b style="color:#1F7A74">The image is sharp.</b> f = uv ÷ (u + v) = ${fx(u,1)} × ${fx(v,1)} ÷ ${fx(u+v,1)} = <b>${fx(u*v/(u+v),1)} cm</b>`:'The image is blurred. Slide the screen until it is sharp.'}`,row:S.sharp?[`Lens ${fx(S.lens,1)} cm, screen ${fx(S.scr,1)} cm`,`u = ${fx(u,1)} cm, v = ${fx(v,1)} cm`,`f = ${fx(u*v/(u+v),1)} cm`]:null}},
+ close:{h:120,draw(x,w,h,S){const sc=(w-40)/110,X=v=>20+v*sc;x.fillStyle='#f3e2a0';x.fillRect(20,50,110*sc,26);x.strokeStyle='#222';x.fillStyle='#222';x.font='10px sans-serif';x.textAlign='center';for(let i=0;i<=110;i++){x.beginPath();x.moveTo(X(i),50);x.lineTo(X(i),50+(i%10==0?12:i%5==0?8:5));x.stroke();if(i%10==0)x.fillText(i,X(i),72)}
+  [[S.O,'object','#b5260d'],[S.lens,'lens','#1b5fb3'],[S.scr,'screen','#2a8f4a']].forEach(([p,t,c],i)=>{x.strokeStyle=c;x.fillStyle=c;x.lineWidth=2.5;x.beginPath();x.moveTo(X(p),20);x.lineTo(X(p),78);x.stroke();x.font='bold 12px sans-serif';x.fillText(t+' '+fx(p,1),X(p),14+(i%2)*0)});
+  x.strokeStyle='#555';x.lineWidth=1.2;x.font='12px sans-serif';x.fillStyle='#14303A';[[S.O,S.lens,'u'],[S.lens,S.scr,'v']].forEach(([a,b,t],i)=>{x.beginPath();x.moveTo(X(a),96+i*0);x.lineTo(X(b),96);x.stroke();x.fillText(t+' = '+fx(b-a,1)+' cm',(X(a)+X(b))/2,112)})}},
+ demo:[{lens:36},s=>{const u=36-s.O;return{scr:Math.round((36+u*s.f/(u-s.f))*2)/2}}],rand(S){S.f=rnd(10,15,.5);S.lens=rnd(26,50,.5);S.scr=rnd(60,100,.5)},
+ learn:['Use the metre rule to read the object, lens and screen positions. u = lens − object, v = screen − lens.','f = uv ÷ (u + v). Repeat for several u and average f.','A real image forms on the screen only when u is greater than f.'],
+ mist:['Deciding the image is sharp too quickly. Move the screen both ways and take the middle.','Reading the position of the holder instead of the lens centre.','Using an object that is not at a known mark.']});
+
+/* ===== 4. ELECTRICITY & MAGNETISM ===== */
+function wire(pts,col,r){return tube(pts,r||.2,col||0xc0392b)}
+function cellMesh(g,x,z,horizontal){const c=grp(x,0,z,g);const b=cyl(1.7,1.7,6,0x3b6e4f,0,3.2,0,c);cyl(.7,.7,.8,0xcccccc,0,6.6,0,c);label('+',0,8,0,1.4,c,'#c00');if(horizontal)c.rotation.z=0;return c}
+function bigDial(x,w,h,o,val){x.fillStyle='#fffdf4';x.fillRect(0,0,w,h);const s=Math.min(w/1.25,h*1.1),cv=document.createElement('canvas');cv.width=320;cv.height=250;dial(cv.getContext('2d'),320,250,Object.assign({},o,{val}));const sc=h/250;x.drawImage(cv,(w-320*sc)/2,0,320*sc,h)}
+
+add({cat:'elec',name:'Dry cells, accumulator & DC power pack',short:'Cells & power pack',
+ does:'Cells and power packs supply the <b>potential difference</b> that pushes current round a circuit. A dry cell gives 1.5 V. Cells joined in <b>series</b> add their voltages.',
+ how:['Choose dry cells or the DC power pack. Cells in series: the + of one touches the − of the next.','Read the voltmeter across the supply terminals: that is the total voltage.','On the power pack, set the dial first and always check the DC (not AC) setting.'],
+ why:'The more cells in series, the bigger the push on the charges, so the bigger the current for the same resistance. Cells in parallel give the same voltage as one cell but last longer.',
+ ctrls:[{k:'src',l:'Supply',v:'cells',opts:[['cells','Dry cells (1.5 V each)'],['pack','DC power pack']]},{k:'n',l:'Number of dry cells',min:1,max:4,step:1,v:2},{k:'arr',l:'Cells connected in',v:'s',opts:[['s','Series'],['p','Parallel']]},{k:'dial',l:'Power pack voltage dial',min:2,max:12,step:2,v:6,u:'V'}],
+ cam:{r:78,th:0,ph:.9,t:[0,4,2]},
+ build(S){S.o.cg=grp(-20,0,0);S.o.pk=grp(-6,0,-4);box(30,1,14,0x6b4a2f,0,.5,0,S.o.cg).visible=false;
+  S.o.cs=grp(0,0,0,S.o.cg);S.o.key='';
+  box(22,9,14,0x365f7a,0,4.5,0,S.o.pk);S.o.kn=cyl(2.6,2.6,1.4,0xdddddd,0,5,7.4,S.o.pk);S.o.kn.rotation.x=Math.PI/2;box(.6,2.4,.4,0x222,0,5,8.2,S.o.pk);cyl(.8,.8,.5,0xcc2222,6,2,7.3,S.o.pk).rotation.x=Math.PI/2;cyl(.8,.8,.5,0x111,9,2,7.3,S.o.pk).rotation.x=Math.PI/2;label('DC',-6,3,7.8,1.8,S.o.pk);label('power pack',0,12,0,2.2,S.o.pk);
+  S.o.vm=meter3D(root,26,9,0,14,{max:15,major:5,minor:1,unit:'V',sub:'voltmeter'});label('voltmeter',26,19.5,0,2.2)},
+ upd(S){const pk=S.src==='pack';S.o.pk.visible=pk;S.o.cg.visible=!pk;const k=[S.n,S.arr].join();if(k!==S.o.key){S.o.key=k;clr(S.o.cs);for(let i=0;i<S.n;i++){const x=S.arr==='s'?(i-(S.n-1)/2)*7.6:0,z=S.arr==='s'?0:(i-(S.n-1)/2)*5;const c=grp(x,0,z,S.o.cs);cyl(1.7,1.7,6,0x3b6e4f,0,3.2,0,c);cyl(.7,.7,.8,0xcccccc,0,6.6,0,c);label('+',0,8.8,0,1.4,c,'#c00')}
+   if(S.arr==='s'){for(let i=0;i<S.n;i++){}}label(S.arr==='s'?'cells in series':'cells in parallel',0,13,0,2.2,S.o.cs)}
+  S.V=pk?S.dial:(S.arr==='s'?S.n*1.5:1.5);S.o.vm.userData.set(S.V);S.o.kn.rotation.y=S.dial*.35},
+ read(S){const V=S.V;return{html:S.src==='pack'?`Power pack set to <b>${S.dial} V</b> d.c. The voltmeter across the terminals reads <b>${fx(V,1)} V</b>.`:`${S.n} cell${S.n>1?'s':''} in <b>${S.arr==='s'?'series':'parallel'}</b>: ${S.arr==='s'?`${S.n} × 1.5 = <b>${fx(V,1)} V</b>`:`the voltage stays <b>1.5 V</b> (like one cell, but it lasts longer)`}.`,row:[S.src==='pack'?`Power pack, dial ${S.dial} V`:`${S.n} cell(s), ${S.arr==='s'?'series':'parallel'}`,fx(V,1)+' V','Series cells add; parallel cells do not']}},
+ close:{h:170,draw(x,w,h,S){bigDial(x,w,h,{max:15,major:5,minor:1,unit:'V',sub:'voltmeter'},S.V)}},
+ demo:[{src:'cells',arr:'s',n:1},{n:2},{n:4},{arr:'p'},{src:'pack',dial:6}],rand(S){S.src=pick(['cells','pack']);S.n=rnd(1,4,1);S.arr=pick(['s','p']);S.dial=rnd(2,12,2)},
+ learn:['One dry cell = 1.5 V. In series the voltages add: 3 cells = 4.5 V.','Cells in parallel give the same voltage as one cell.','On a power pack choose d.c., set a low voltage first, and switch off when finished.'],
+ mist:['Joining cells + to + in series, which cancels their voltages.','Using the a.c. terminals for a d.c. circuit.','Turning the power pack up too high for the meters.']});
+
+function circuitBase(S,items){/* items: [x, kind] along row z=0; return positions */}
+add({cat:'elec',name:'Ammeter & milliammeter',short:'Ammeters',
+ does:'An <b>ammeter</b> measures electric current in amperes. It is connected in <b>series</b>, so all the current in that branch flows through it. A milliammeter reads small currents in milliamperes.',
+ how:['Break the circuit and connect the ammeter in series: current enters the red (+) terminal.','Choose the right range. If the current is bigger than full scale, the meter can be damaged.','Read the needle straight on, and write the unit: A or mA.'],
+ why:'An ammeter has a very small resistance. Connected in series it hardly changes the current. Across a component it would act like a short circuit.',
+ ctrls:[{k:'mode',l:'Meter',v:'A',opts:[['A','Ammeter, 0 to 1 A'],['mA','Milliammeter, 0 to 100 mA']]},{k:'V',l:'Supply voltage',min:1.5,max:6,step:1.5,v:3,u:'V'},{k:'R',l:'Resistor in the circuit',min:5,max:500,step:5,v:10,u:'Ω'}],
+ cam:{r:95,th:0,ph:.85,t:[2,4,-2]},
+ build(S){box(70,1,26,0x6b4a2f,0,.5,-4);const c=cellMesh(root,-28,0);label('cell(s)',-28,11,0,2);box(8,3,5,0x222,-14,2,0);cyl(.6,.6,1.6,0xc9a227,-14,4.2,0);label('key',-14,8,0,2);
+  const r=cyl(1.6,1.6,10,0xd8b98a,2,2.6,0);r.rotation.z=Math.PI/2;[-2.6,-.9,.9,2.6].forEach((o,i)=>cyl(1.7,1.7,.7,[0x8b4513,0x111,0xd02020,0xc9a227][i],2+o,2.6,0).rotation.z=Math.PI/2);label('resistor',2,7,0,2);
+  S.o.m=meter3D(root,26,6,0,15,{max:1,major:.2,minor:.1,unit:'A',sub:'ammeter'});label('series',26,17,0,2);S.o.lab=null;
+  const y=2.6,wc=0x222222;wire([[-28,7,0],[-28,10,0],[-14,10,0],[-14,5,0]],0xc0392b);wire([[-14,2,0],[-8,2,0],[-3,2,0]],0xc0392b);wire([[7,2.6,0],[12,2.6,0],[20,3,0]],0xc0392b);wire([[32,3,2],[34,1,-6],[-28,1,-9],[-28,0,-1]],0x222222);S.o.key=''},
+ upd(S){const I=S.V/S.R,A=S.mode==='A',max=A?1:.1;const k=S.mode;if(k!==S.o.key){S.o.key=k;retex(S.o.m.userData.t,()=>{});S.o.m.userData.o.max=max;S.o.m.userData.o.major=A?.2:.02;S.o.m.userData.o.minor=A?.1:.01;S.o.m.userData.o.unit=A?'A':'mA';S.o.m.userData.o.lab=A?null:(v=>Math.round(v*1000));S.o.m.userData.o.sub=A?'ammeter':'milliammeter';S.o.m.userData.v=undefined}S.o.m.userData.set(I)},
+ read(S){const I=S.V/S.R,A=S.mode==='A',max=A?1:.1,over=I>max;return{html:`V = ${fx(S.V,1)} V, R = ${S.R} Ω, so I = V ÷ R = ${fx(S.V,1)} ÷ ${S.R} = <b>${A?fx(I,3)+' A':fx(I*1000,0)+' mA'}</b><br>${over?'<span class="bad">The needle is off the scale! Choose a larger range or a bigger resistor.</span>':`Needle reads ${A?fx(I,2)+' A':fx(I*1000,0)+' mA'}: the whole scale is ${A?'1 A':'100 mA'}.`}`,row:over?null:[`${A?'Ammeter':'Milliammeter'}, ${fx(S.V,1)} V, ${S.R} Ω`,A?fx(I,2)+' A':fx(I*1000,0)+' mA','Meter in series']}},
+ close:{h:190,draw(x,w,h,S){const I=S.V/S.R,A=S.mode==='A';bigDial(x,w,h,{max:A?1:.1,major:A?.2:.02,minor:A?.1:.01,unit:A?'A':'mA',lab:A?null:(v=>Math.round(v*1000)),sub:A?'ammeter':'milliammeter'},I)}},
+ demo:[{mode:'A',V:3,R:10},{R:5},{mode:'mA',V:3,R:100},{R:50}],rand(S){S.mode=pick(['A','mA']);S.V=pick([1.5,3,4.5,6]);S.R=S.mode==='A'?rnd(10,100,5):rnd(100,500,25)},
+ learn:['An ammeter is connected in series and measures current in A (or mA).','I = V ÷ R. 1 A = 1000 mA.','Choose a range that is bigger than the current, and read the needle straight on.'],
+ mist:['Connecting the ammeter in parallel (a short circuit).','Joining + and − the wrong way round.','Forgetting to convert mA to A in calculations.']});
+
+add({cat:'elec',name:'Voltmeter',short:'Voltmeter',
+ does:'A <b>voltmeter</b> measures the potential difference (p.d.) across a component, in volts. It is connected in <b>parallel</b> with that component.',
+ how:['Build the series circuit first. Then connect the voltmeter across the component, + terminal on the side nearer the cell\'s +.','Read the needle straight on.','The p.d. across the cell terminals is (almost) the supply voltage, and the p.d.s across series resistors share it.'],
+ why:'A voltmeter has a very large resistance, so little current flows through it, and it measures the p.d. without disturbing the circuit.',
+ ctrls:[{k:'V',l:'Supply voltage',min:1.5,max:6,step:1.5,v:6,u:'V'},{k:'R1',l:'Resistor R₁',min:10,max:100,step:10,v:20,u:'Ω'},{k:'R2',l:'Resistor R₂',min:10,max:100,step:10,v:40,u:'Ω'},{k:'wh',l:'Voltmeter connected across',v:'r1',opts:[['r1','R₁'],['r2','R₂'],['cell','The cell terminals']]},{k:'pol',l:'Terminals',v:'ok',opts:[['ok','+ to the + side (correct)'],['rev','Reversed']]}],
+ cam:{r:92,th:0,ph:.85,t:[0,4,-2]},
+ build(S){box(76,1,30,0x6b4a2f,0,.5,-4);cellMesh(root,-30,0);label('cell',-30,11,0,2);
+  [[-8,'R₁'],[10,'R₂']].forEach(([x,t])=>{const r=cyl(1.6,1.6,10,0xd8b98a,x,2.6,0);r.rotation.z=Math.PI/2;[-2.6,-.9,.9,2.6].forEach((o,i)=>cyl(1.7,1.7,.7,[0x8b4513,0x111,0xd02020,0xc9a227][i],x+o,2.6,0).rotation.z=Math.PI/2);label(t,x,7,0,2.2)});
+  wire([[-30,7,0],[-30,9,0],[-20,3,0],[-13,2.6,0]],0xc0392b);wire([[-3,2.6,0],[2,2.6,0],[5,2.6,0]],0xc0392b);wire([[15,2.6,0],[26,2,0],[30,1,-6],[-30,1,-9],[-30,0,-1]],0x222222);
+  S.o.m=meter3D(root,2,6,-14,16,{max:6,major:1,minor:.5,unit:'V',sub:'voltmeter'});label('voltmeter',2,18,-14,2.2);S.o.lead=grp(0,0,0)},
+ upd(S){const I=S.V/(S.R1+S.R2),v={r1:I*S.R1,r2:I*S.R2,cell:S.V}[S.wh],sg=S.pol==='rev'?-1:1;S.o.m.userData.set(v*sg);S.vv=v*sg;clr(S.o.lead);const a={r1:[[-13,2.6,0],[-3,2.6,0]],r2:[[5,2.6,0],[15,2.6,0]],cell:[[-30,8,0],[-30,1,0]]}[S.wh];wire([[2,6,-8],[a[0][0],6,-5],[a[0][0],3,0]],0xd02020,.14).parent&&0;
+  const g=S.o.lead;g.clear();const p1=a[0],p2=a[1];[[p1,0xd02020],[p2,0x111111]].forEach(([p,c])=>{const t=tube([[2+(c===0xd02020?-1.5:1.5),3,-8],[(p[0]+2)/2,9,-6],[p[0],p[1]+1,p[2]]],.14,c);g.add(t);root.remove(t)})},
+ read(S){const I=S.V/(S.R1+S.R2),v={r1:I*S.R1,r2:I*S.R2,cell:S.V}[S.wh];return{html:`Current I = ${fx(S.V,1)} ÷ (${S.R1} + ${S.R2}) = ${fx(I,3)} A<br>p.d. across ${{r1:'R₁',r2:'R₂',cell:'the cell'}[S.wh]} = <b>${fx(v,2)} V</b>${S.wh!=='cell'?`<br>Check: V₁ + V₂ = ${fx(I*S.R1,2)} + ${fx(I*S.R2,2)} = ${fx(S.V,2)} V = supply voltage`:''}${S.pol==='rev'?'<br><span class="bad">Terminals reversed: the needle tries to go backwards.</span>':''}`,row:S.pol==='rev'?null:[`Across ${{r1:'R₁',r2:'R₂',cell:'the cell'}[S.wh]}, supply ${fx(S.V,1)} V`,fx(v,2)+' V','Voltmeter in parallel']}},
+ close:{h:190,draw(x,w,h,S){bigDial(x,w,h,{max:6,major:1,minor:.5,unit:'V',sub:'voltmeter'},S.vv||0)}},
+ demo:[{wh:'cell',pol:'ok'},{wh:'r1'},{wh:'r2'},{pol:'rev'}],rand(S){S.V=pick([1.5,3,4.5,6]);S.R1=rnd(10,100,10);S.R2=rnd(10,100,10);S.wh=pick(['r1','r2','cell']);S.pol='ok'},
+ learn:['A voltmeter is connected in parallel across the component.','In a series circuit the p.d.s add up to the supply voltage.','Connect the + terminal towards the + of the cell.'],
+ mist:['Putting the voltmeter in series with the component.','Reversing the terminals.','Reading a 0–6 V scale as if it were 0–10 V.']});
+
+add({cat:'elec',name:'Rheostat & standard resistors',short:'Rheostat',
+ does:'A <b>rheostat</b> is a variable resistor. Sliding the contact changes the length of coil in the circuit, so it changes the current. A <b>standard resistor</b> has a fixed, known value.',
+ how:['Connect the rheostat in series with a standard resistor, a 3 V supply and an ammeter.','Slide the contact towards the other end to put in more coil. The resistance goes up and the current goes down.','Check Ohm\'s law: V across the standard resistor = I × R.'],
+ why:'More coil in the circuit means more resistance, so by I = V ÷ R, less current flows. This is how brightness and speed controls work.',
+ ctrls:[{k:'pos',l:'Slider position (0 = no coil in the circuit)',min:0,max:100,step:2,v:20,u:'%'},{k:'R',l:'Standard resistor',v:10,opts:[[5,'5 Ω'],[10,'10 Ω'],[20,'20 Ω']]}],
+ cam:{r:90,th:0,ph:.85,t:[4,4,-2]},
+ build(S){box(78,1,34,0x6b4a2f,0,.5,-4);const rh=grp(-14,0,0);box(30,2,10,0x2f3b44,0,1,0,rh);const cl=cyl(3,3,26,0xb86a2a,0,6,0,rh);cl.rotation.z=Math.PI/2;for(let i=0;i<24;i++)cyl(3.1,3.1,.3,0x5a2d0a,-12+i*1.05,6,0,rh).rotation.z=Math.PI/2;
+  cyl(.4,.4,28,0x888888,0,11.4,0,rh).rotation.z=Math.PI/2;S.o.sl=box(2.2,3,3.4,0xdddddd,0,9.5,0,rh);S.o.rh=rh;label('rheostat',-14,16,0,2.4);label('slider',-14,14,6,2);cyl(.8,.8,1,0xcc2222,-13,2.5,5.5,rh);cyl(.8,.8,1,0x111,13,2.5,5.5,rh);
+  const r=cyl(1.8,1.8,12,0xd8b98a,18,3,0);r.rotation.z=Math.PI/2;[-3,-1,1,3].forEach((o,i)=>cyl(1.9,1.9,.8,[0x8b4513,0x111,0xd02020,0xc9a227][i],18+o,3,0).rotation.z=Math.PI/2);S.o.rl=label('standard resistor 10 Ω',18,9,0,2.2);
+  S.o.a=meter3D(root,-4,6,-16,13,{max:1,major:.2,minor:.1,unit:'A',sub:'ammeter'});S.o.v=meter3D(root,18,6,-16,13,{max:3,major:1,minor:.5,unit:'V',sub:'voltmeter (across R)'});S.o.k=0;
+  wire([[-27,3,5],[-30,3,5],[-30,3,-9],[-12,5,-12]],0x111111);wire([[1,3,5],[5,3,5],[8,3,0],[12,3,0]],0xc0392b);wire([[24,3,0],[32,3,0],[32,1,-10],[8,1,-10]],0x111111)},
+ upd(S){const rr=20*S.pos/100,I=3/(S.R+rr);S.o.sl.position.x=-12+S.pos/100*24;S.o.a.userData.set(I);S.o.v.userData.set(I*S.R);S.I=I;S.rr=rr;if(S.o.k!==S.R){S.o.k=S.R;clr(S.o.rl.parent&&S.o.rl.parent===root?new THREE.Group():new THREE.Group());S.o.rl.material.map=null;S.o.rl.visible=false;label('standard resistor '+S.R+' Ω',18,9,0,2.2)}},
+ read(S){const I=S.I,rr=S.rr;return{html:`Rheostat in circuit = ${fx(S.pos/100,2)} × 20 = <b>${fx(rr,1)} Ω</b>. Total R = ${S.R} + ${fx(rr,1)} = ${fx(S.R+rr,1)} Ω<br>I = 3 ÷ ${fx(S.R+rr,1)} = <b>${fx(I,2)} A</b><br>V across the standard resistor = I × R = ${fx(I,2)} × ${S.R} = <b>${fx(I*S.R,2)} V</b>`,row:[`Slider ${S.pos}%, standard resistor ${S.R} Ω`,`I = ${fx(I,2)} A, V = ${fx(I*S.R,2)} V`,`Rheostat ${fx(rr,1)} Ω in circuit`]}},
+ close:{h:170,draw(x,w,h,S){bigDial(x,w,h,{max:1,major:.2,minor:.1,unit:'A',sub:'ammeter'},S.I||0)}},
+ demo:[{pos:0},{pos:50},{pos:100},{R:20}],rand(S){S.pos=rnd(0,100,2);S.R=pick([5,10,20])},
+ learn:['A rheostat changes the current by changing the length of coil in the circuit.','More resistance means less current: I = V ÷ R.','A standard resistor gives a known fixed resistance for comparison.'],
+ mist:['Connecting both ends of the rheostat so the slider does nothing.','Leaving the circuit on, so the resistors get hot.','Forgetting that total resistance = rheostat + standard resistor in series.']});
+
+add({cat:'elec',name:'Resistance wire, jockey & null point',short:'Wire & jockey',
+ does:'A <b>resistance wire</b> (nichrome or constantan) has resistance proportional to its length. A sliding contact called a <b>jockey</b> picks any length. With a galvanometer the jockey also finds a <b>null (balance) point</b>.',
+ how:['Wire mode: slide the jockey to a length l, read the ammeter and voltmeter, and find R = V ÷ I. Repeat for other lengths.','The graph of R against l is a straight line through the origin.','Null-point mode: slide the jockey until the galvanometer reads zero. Then X = R × (100 − l) ÷ l.'],
+ why:'Doubling the length doubles the resistance, so R ∝ l. At the null point there is no p.d. across the galvanometer, so the two resistance ratios are equal.',
+ ctrls:[{k:'mode',l:'What are we doing?',v:'wire',opts:[['wire','Resistance against length (ammeter and voltmeter)'],['null','Find the null point (metre bridge)']]},{k:'mat',l:'Wire material',v:.22,opts:[[.22,'Nichrome wire'],[.1,'Constantan wire']]},{k:'l',l:'Position of the jockey',min:5,max:95,step:.5,v:40,u:'cm'}],
+ cam:{r:130,th:0,ph:.8,t:[0,6,-4]},
+ init(S){S.pts=[];S.X=rnd(5,20,1)},
+ build(S){box(112,2,16,0x8a6a3a,0,1,0);ruler(100,2.6,26,root,-50,2.2,4.6,{top:true});cyl(.25,.25,100,0xb0b4b8,0,2.4,0).rotation.z=Math.PI/2;box(2,2,3,0xc9a227,-51,2.8,0);box(2,2,3,0xc9a227,51,2.8,0);label('A',-51,6,0,2.2);label('B',51,6,0,2.2);
+  S.o.j=grp(0,0,0);box(3,3,3,0x2f3b44,0,5.5,0,S.o.j);cyl(.15,.15,3,0xdddddd,0,3.3,0,S.o.j);label('jockey',0,9.4,0,2.2,S.o.j);
+  S.o.a=meter3D(root,-28,12,-20,16,{max:1,major:.2,minor:.1,unit:'A',sub:'ammeter'});S.o.v=meter3D(root,-8,12,-20,16,{max:3,major:1,minor:.5,unit:'V',sub:'voltmeter'});S.o.g=meter3D(root,20,12,-20,16,{max:2,major:1,minor:.5,unit:'G',sub:'galvanometer (zero in centre)',lab:v=>v-1});
+  S.o.rb=grp(0,0,10);[[-25,'R = 10 Ω'],[25,'X = ?']].forEach(([x,t])=>{box(14,4,6,0xd8b98a,x,2,0,S.o.rb);label(t,x,7,0,2.2,S.o.rb)});S.o.bl=''},
+ upd(S){S.o.j.position.x=S.l-50;const w=S.mode==='wire';S.o.a.visible=S.o.v.visible=w;S.o.g.visible=!w;S.o.rb.visible=!w;const R=S.mat*S.l;
+  if(w){S.o.a.userData.set(1.5/R);S.o.v.userData.set(1.5)}else{const df=S.l/100-10/(10+S.X);S.dfl=df;S.o.g.userData.set(clamp(1+df*8,0,2))}},
+ read(S){if(S.mode==='wire'){const R=S.mat*S.l,I=1.5/R;return{html:`Length l = <b>${fx(S.l,1)} cm</b><br>Ammeter ${fx(I,3)} A, voltmeter 1.50 V<br>R = V ÷ I = 1.50 ÷ ${fx(I,3)} = <b>${fx(R,1)} Ω</b> (${fx(S.mat,2)} Ω per cm)`,row:[`${S.mat===.22?'Nichrome':'Constantan'}, l = ${fx(S.l,1)} cm`,`R = ${fx(R,1)} Ω`,'R ∝ l']}}
+  const nul=Math.abs(S.dfl)<.0035;return{html:`Jockey at <b>${fx(S.l,1)} cm</b>, so the other part is ${fx(100-S.l,1)} cm.<br>${nul?`<b style="color:#1F7A74">The galvanometer reads zero: null point.</b><br>X = R(100 − l) ÷ l = 10 × ${fx(100-S.l,1)} ÷ ${fx(S.l,1)} = <b>${fx(10*(100-S.l)/S.l,1)} Ω</b>`:`The galvanometer needle is ${S.dfl>0?'right':'left'} of zero. Move the jockey ${S.dfl>0?'towards A':'towards B'}.`}`,row:nul?[`Null point at l = ${fx(S.l,1)} cm`,`X = ${fx(10*(100-S.l)/S.l,1)} Ω`,'No current through G']:null}},
+ onrec(S){if(S.mode==='wire'){S.pts=S.pts.filter(p=>p[0]!==S.l);S.pts.push([S.l,S.mat*S.l])}},
+ close:{h:230,draw(x,w,h,S){if(S.mode==='wire')graph(x,w,h,S.pts,{xl:'Length l (cm)',yl:'Resistance R (Ω)',xm:100,ym:25,origin:true,xd:0,yd:0});else bigDial(x,w,h,{max:2,major:1,minor:.5,unit:'G',sub:'galvanometer',lab:v=>v-1},clamp(1+(S.dfl||0)*8,0,2))}},
+ demo:[{mode:'wire',l:20},{l:60},{mode:'null'},s=>({l:+(1000/(10+s.X)).toFixed(1)})],
+ work(S){return S.mode==='wire'?'The resistance grows in step with the length, so R is proportional to l.':`At the balance point the galvanometer reads zero. X = 10 × (100 − l) ÷ l = ${fx(10*(100-S.l)/S.l,1)} Ω (true value ${S.X} Ω).`},
+ rand(S){S.X=rnd(5,20,1);S.l=rnd(10,90,1);S.pts=[]},
+ learn:['Resistance of a wire is proportional to its length: R ∝ l (same wire, same thickness).','A jockey makes a brief contact so the wire does not heat or get dented.','At the null point of a metre bridge, X = R × (100 − l) ÷ l.'],
+ mist:['Sliding the jockey while pressing hard, which scratches the wire.','Leaving the current on so the wire heats up and its resistance changes.','Reading l from the wrong end of the wire.']});
+
+add({cat:'elec',name:'Plug key, crocodile clips & connecting wires',short:'Key, clips & wires',
+ does:'A <b>plug key</b> (switch) opens and closes a circuit. Crocodile clips and connecting wires make firm connections. A current flows only round a <b>complete</b> loop.',
+ how:['Join the cell, key and lamp in a loop with connecting wires. Keep the key open while you connect.','Close the key by pushing in the plug. The lamp should light.','If it does not, check the clips, the wires and the lamp one by one.'],
+ why:'Charges can only keep moving round if there is an unbroken conducting path. A loose clip, a broken wire or an open key all break the path.',
+ ctrls:[{k:'key',l:'Plug key',v:'open',opts:[['open','Open (plug out)'],['closed','Closed (plug in)']]},{k:'fault',l:'Fault in the circuit',v:'none',opts:[['none','No fault'],['clip','Loose crocodile clip'],['wire','Broken connecting wire'],['bulb','Blown lamp']]}],
+ cam:{r:82,th:0,ph:.9,t:[0,4,-1]},
+ build(S){box(64,1,36,0x6b4a2f,0,.5,-2);cellMesh(root,-24,0);label('cell',-24,11,0,2);S.o.kb=grp(-4,0,-14);box(10,2.4,5,0x2f3b44,0,1.2,0,S.o.kb);S.o.pl=cyl(.9,.9,3,0xc9a227,0,3.6,0,S.o.kb);cyl(1.3,1.3,1.2,0x333,0,5.5,0,S.o.kb);label('plug key',-4,10,-14,2.2);
+  S.o.bu=grp(22,0,0);cyl(2,2,2,0x888,0,1,0,S.o.bu);S.o.gl=sph(3.4,0xfff3c0,0,6,0,S.o.bu,{transparent:true,opacity:.75});label('lamp',22,12,0,2.2);S.o.cl=[];
+  [[-16,2,-9],[8,2,-9]].forEach((p,i)=>{const c=grp(p[0],3,p[2]);box(2.4,1.4,2.8,0xd02020,0,0,0,c);box(.4,.8,2.8,0xd02020,1.4,-.4,0,c);S.o.cl.push(c)});label('crocodile clip',-16,6.5,-9,1.8);
+  S.o.w=grp(0,0,0)},
+ upd(S){const lit=S.key==='closed'&&S.fault==='none',k=[S.key,S.fault].join();S.on=lit;S.o.pl.position.y=S.key==='closed'?3.0:5.8;S.o.gl.material.emissive=new THREE.Color(lit?0xffdd55:0x000000);S.o.gl.material.emissiveIntensity=lit?1.2:0;S.o.gl.material.opacity=lit?.95:.55;
+  if(k===S.o.k)return;S.o.k=k;const g=S.o.w;clr(g);const off=S.fault==='clip'?4:0,wc=0x222222;g.add(tube([[-24,7,0],[-24,10,-6],[-18,3,-10]],.18,0xc0392b));g.add(tube([[-14,3,-10],[-10,3,-14],[-8,3,-14]],.18,0xc0392b));
+  g.add(tube([[0,3,-14],[10,3,-12],[off?14:16,3,-6],[20,3,-2]],.18,0xc0392b));if(S.fault==='wire'){}else g.add(tube([[22,0,2],[22,-.2,14],[-24,-.2,14],[-24,0,2]],.18,0x222222));
+  if(S.fault==='clip'){S.o.cl[1].position.set(8+3,6,-9);S.o.cl[1].rotation.z=.6}else{S.o.cl[1].position.set(8,3,-9);S.o.cl[1].rotation.z=0}
+  if(S.fault==='wire')label('break',0,.4,14,2,g,'#c00')},
+ read(S){const why=S.key==='open'?'The key is open, so the loop is broken.':S.fault==='clip'?'A loose crocodile clip breaks the loop.':S.fault==='wire'?'A broken wire breaks the loop.':S.fault==='bulb'?'The lamp filament is broken, so the loop is broken.':'';return{html:S.on?'<b style="color:#1F7A74">Complete circuit: current flows and the lamp lights.</b>':`<b class="bad">The lamp is off.</b> ${why}`,row:[`Key ${S.key}, fault: ${S.fault==='none'?'none':S.fault}`,S.on?'Lamp on':'Lamp off',S.on?'Complete loop':why]}},
+ close:{h:170,draw(x,w,h,S){const cx=w/2,cy=h/2,W=Math.min(w-80,300),H=90,l=cx-W/2,r=cx+W/2,t=cy-H/2,b=cy+H/2;x.strokeStyle=S.on?'#1F7A74':'#777';x.lineWidth=3;x.beginPath();x.moveTo(l+W*.4,t);x.lineTo(l,t);x.lineTo(l,b);x.lineTo(r,b);x.lineTo(r,t);x.lineTo(l+W*.6,t);x.stroke();
+  x.fillStyle='#14303A';x.font='bold 12px sans-serif';x.textAlign='center';x.strokeStyle='#14303A';x.lineWidth=3;x.beginPath();x.moveTo(l,cy-12);x.lineTo(l,cy+12);x.stroke();x.lineWidth=5;x.beginPath();x.moveTo(l-8,cy-6);x.lineTo(l+8,cy-6);x.stroke();x.fillText('cell',l+26,cy);
+  x.lineWidth=2.5;x.beginPath();x.moveTo(l+W*.4,t);x.lineTo(l+W*.4+6,t);x.lineTo(l+W*.6-(S.key==='closed'?6:3),S.key==='closed'?t:t-14);x.stroke();x.fillText('key '+S.key,cx,t-18);
+  x.beginPath();x.arc(r,cy,14,0,7);x.stroke();x.fillStyle=S.on?'#ffd54a':'#fff';x.fill();x.stroke();x.beginPath();x.moveTo(r-9,cy-9);x.lineTo(r+9,cy+9);x.moveTo(r+9,cy-9);x.lineTo(r-9,cy+9);x.stroke();x.fillStyle='#14303A';x.fillText('lamp',r+30,cy);
+  if(S.fault!=='none'){x.fillStyle='#c00';x.fillText(S.fault==='clip'?'loose clip':S.fault==='wire'?'broken wire':'blown lamp',cx,b+20)}
+  if(S.on){x.fillStyle='#1F7A74';const k=(performance.now()/60)%20;for(let q=0;q<10;q++){const p=(q*20+k)%200/200;x.beginPath();x.arc(l+W*p*.0+ (p*2*(W+H)),0,0,0,0)}}}},
+ demo:[{key:'open',fault:'none'},{key:'closed'},{fault:'clip'},{fault:'wire'},{fault:'bulb'},{fault:'none'}],rand(S){S.key=pick(['open','closed']);S.fault=pick(['none','clip','wire','bulb'])},
+ learn:['A circuit must be a complete loop for current to flow.','A closed key lets current pass; an open key breaks the circuit.','Check clips, wires and the lamp one at a time to find a fault.'],
+ mist:['Closing the key while the clips are still being connected.','Leaving the key closed after reading, so the cell goes flat.','Clipping onto insulation instead of bare metal.']});
+
+/* magnets: field from point poles */
+function magPoles(arr){const m=(n,s)=>[[n,0,1],[s,0,-1]];if(arr==='one')return[...m(4,-4)];if(arr==='att')return[...m(-4,-12),[4,0,-1],[12,0,1]];return[...m(-4,-12),[4,0,1],[12,0,-1]]}
+function magB(P,x,y){let bx=0,by=0;P.forEach(([px,py,q])=>{const dx=x-px,dy=y-py,r2=dx*dx+dy*dy+.8,r=Math.sqrt(r2);bx+=q*dx/(r2*r);by+=q*dy/(r2*r)});return[bx,by]}
+add({cat:'elec',name:'Bar magnets, plotting compass & iron filings',short:'Magnets & fields',
+ does:'A magnet has a <b>north pole</b> and a <b>south pole</b>. Its magnetic field can be mapped with a plotting compass or shown by iron filings. Field lines leave the N pole and enter the S pole.',
+ how:['Place a bar magnet on the paper and put the plotting compass near it. The red end of the needle points along the field.','Mark the needle ends with pencil dots, move the compass, and join the dots to draw a field line.','Sprinkle iron filings and tap the paper: they line up along the field and show the pattern. Try unlike and like poles facing.'],
+ why:'The compass needle is a tiny magnet. It lines up with the field and its N end points away from the magnet\'s N pole (towards its S pole).',
+ ctrls:[{k:'arr',l:'Magnets',v:'one',opts:[['one','One bar magnet'],['att','Unlike poles facing (attract)'],['rep','Like poles facing (repel)']]},{k:'cx',l:'Compass: sideways position',min:-28,max:28,step:1,v:6,u:'cm'},{k:'cy',l:'Compass: up and down position',min:-17,max:17,step:1,v:7,u:'cm'}],
+ btns:[{l:'Sprinkle iron filings / clear',fn:S=>{S.fil=S.fil?0:1;S.key=''}},{l:'Draw field lines / clear',fn:S=>{S.ln=S.ln?0:1;S.key=''}}],
+ cam:{r:86,th:0,ph:.5,t:[0,0,0]},
+ init(S){S.fil=0;S.ln=1;S.key='';S.pts=[]},
+ build(S){box(66,1,46,0x8a6a3a,0,.5,0);S.o.tx=tex(990,690,()=>{});const pl=new THREE.Mesh(new THREE.PlaneGeometry(66,46),new THREE.MeshBasicMaterial({map:S.o.tx}));pl.rotation.x=-Math.PI/2;pl.position.y=1.02;root.add(pl);S.o.mg=grp(0,0,0);
+  S.o.cp=grp(0,2,0);cyl(2.6,2.6,.8,0xe8e8e8,0,0,0,S.o.cp,{metalness:.2});S.o.nd=grp(0,.7,0,S.o.cp);const n1=box(2.4,.25,.7,0xd02020,1.2,0,0,S.o.nd),n2=box(2.4,.25,.7,0x2a63c0,-1.2,0,0,S.o.nd);label('compass',0,5,0,1.9,S.o.cp)},
+ upd(S){const P=magPoles(S.arr);const key=[S.arr,S.fil,S.ln].join();if(key!==S.key){S.key=key;S.o.P=P;clr(S.o.mg);const mags=S.arr==='one'?[[-5,5,'S','N']]:[[-13,-3,'S','N'],S.arr==='att'?[3,13,'S','N']:[3,13,'N','S']];
+   mags.forEach(([a,b,l,r])=>{const gg=grp((a+b)/2,0,0,S.o.mg);box(5,2.6,3.6,l==='S'?0x2a63c0:0xd02020,-2.5+0,1.8,0,gg).position.x=-2.5;box(5,2.6,3.6,r==='N'?0xd02020:0x2a63c0,2.5,1.8,0,gg);label(l,-3.5,4.6,0,1.8,gg);label(r,3.5,4.6,0,1.8,gg)});
+   retex(S.o.tx,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);const px=v=>(v+33)*15,py=v=>(23-v)*15;
+    if(S.ln){x.strokeStyle='#1d3f6e';x.lineWidth=1.6;P.filter(p=>p[2]>0).forEach(p=>{for(let a=0;a<16;a++){let X=p[0]+Math.cos(a/16*6.283)*1.2,Y=p[1]+Math.sin(a/16*6.283)*1.2;x.beginPath();x.moveTo(px(X),py(Y));for(let s=0;s<500;s++){const b=magB(P,X,Y),L=Math.hypot(b[0],b[1])||1;X+=b[0]/L*.5;Y+=b[1]/L*.5;x.lineTo(px(X),py(Y));if(P.some(q=>q[2]<0&&Math.hypot(X-q[0],Y-q[1])<.9)||Math.abs(X)>33||Math.abs(Y)>23)break}x.stroke()}})}
+    if(S.fil){x.strokeStyle='#222';x.lineWidth=1.3;let sd=7;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let k=0;k<9000;k++){const X=rn()*66-33,Y=rn()*46-23,b=magB(P,X,Y),m=Math.hypot(b[0],b[1]);if(rn()>clamp(m*5+.12,0,1))continue;const L=m||1,dx=b[0]/L*.5,dy=b[1]/L*.5;x.beginPath();x.moveTo(px(X-dx),py(Y-dy));x.lineTo(px(X+dx),py(Y+dy));x.stroke()}}
+    x.fillStyle='rgba(180,180,180,.35)';mags.forEach(([a,b])=>{x.fillRect(px(a),py(1.8),(b-a)*15,3.6*15)})})}
+  S.o.cp.position.set(S.cx,2,-S.cy);const b=magB(S.o.P||P,S.cx,S.cy),ang=Math.atan2(b[1],b[0]);S.o.nd.rotation.y=ang;S.ang=ang/D2R},
+ read(S){const a=((S.ang%360)+360)%360,dirs=['east','north-east','north','north-west','west','south-west','south','south-east'],d=dirs[Math.round(a/45)%8],P=magPoles(S.arr);const dN=Math.min(...P.filter(p=>p[2]>0).map(p=>Math.hypot(S.cx-p[0],S.cy-p[1]))),dS=Math.min(...P.filter(p=>p[2]<0).map(p=>Math.hypot(S.cx-p[0],S.cy-p[1])));
+  return{html:`Compass at (${S.cx}, ${S.cy}) cm: the red (N) end points <b>${d}</b> (${fx(a,0)}° from east).<br>${dS<dN?'It is nearer a S pole, so the red end points towards that S pole.':'It is nearer a N pole, so the red end points away from that N pole.'}${S.arr==='one'?'':S.arr==='att'?'<br>Unlike poles facing: the field lines run straight across the gap from N to S.':'<br>Like poles facing: the field lines push apart and there is a neutral point in the middle.'}`,row:[`${S.arr==='one'?'One magnet':S.arr==='att'?'Unlike poles facing':'Like poles facing'}, compass at (${S.cx}, ${S.cy})`,`Needle points ${d}`,'Red end points along the field, away from N']}},
+ demo:[{arr:'one',cx:8,cy:6},{cx:0,cy:8},{cx:-8,cy:6},s=>{S.fil=1;S.key='';return{arr:'att'}},s=>{S.fil=0;S.ln=1;S.key='';return{arr:'rep'}}],rand(S){S.arr=pick(['one','att','rep']);S.cx=rnd(-24,24,1);S.cy=rnd(-14,14,1)},
+ learn:['Field lines leave the N pole and enter the S pole, and never cross.','The red end of a plotting compass points along the field, away from a N pole.','Unlike poles attract and the field runs across the gap; like poles repel and a neutral point lies between them.'],
+ mist:['Plotting with the compass too close to other magnets or iron.','Joining the dots with straight rulers instead of smooth curves.','Mixing up which end of the needle is north.']});
+
+/* ===== 5. HEAT & WAVES ===== */
+function waterCol(T){const k=clamp((T+10)/120,0,1);return new THREE.Color().setRGB(.25+.55*k,.55+.1*(1-k)-.3*k*.5,.85-.55*k)}
+function thermoScaleTex(){return tex(160,1320,(x,w,h)=>{x.fillStyle='#f8f8ee';x.fillRect(0,0,w,h);x.fillStyle='#111';x.strokeStyle='#111';x.font='bold 30px sans-serif';x.textAlign='left';x.textBaseline='middle';for(let t=-10;t<=110;t++){const y=h-30-(h-60)*(t+10)/120,mj=t%10==0,f=t%5==0;x.lineWidth=mj?3:1.5;x.beginPath();x.moveTo(30,y);x.lineTo(30+(mj?60:f?42:26),y);x.stroke();if(mj)x.fillText(t,100,y)}})}
+function thermo3D(p,x,y,z,L){const g=grp(x,y,z,p);cyl(.6,.6,L,GLASS(.35),0,L/2,0,g);const sc=new THREE.Mesh(new THREE.PlaneGeometry(1.7,L*.9),new THREE.MeshBasicMaterial({map:thermoScaleTex()}));sc.position.set(0,L*.5+L*.04,.65);g.add(sc);
+ sph(1.1,0xd01f1f,0,.9,0,g);const col=cyl(.22,.22,1,0xd01f1f,0,0,.0,g);const o={g,L,set:T=>{const f=clamp((T+10)/120,0,1.03),hh=.9+f*L*.9*(1-60/1320*1.0);col.scale.y=hh;col.position.y=hh/2;o.top=hh}};return o}
+
+add({cat:'heat',name:'Liquid-in-glass thermometer',short:'Thermometer',
+ does:'A <b>liquid-in-glass thermometer</b> measures temperature from −10 °C to 110 °C. The liquid in the bulb expands when heated and rises up the narrow tube. Each small division is 1 °C.',
+ how:['Hold or clamp the thermometer so the bulb is in the middle of the liquid, not touching the glass wall or the bottom.','Wait until the column stops moving.','Read the top of the liquid with your eye level with it, and write the unit °C.'],
+ why:'The bulb must be in the liquid so it measures the liquid\'s temperature, not the heated glass beaker. Reading from the side avoids parallax.',
+ ctrls:[{k:'T',l:'Temperature of the water',min:-10,max:110,step:.5,v:63.5,u:'°C'},{k:'pos',l:'Where is the bulb?',v:'mid',opts:[['mid','In the middle of the water'],['bot','Touching the hot bottom of the beaker']]}],
+ cam:{r:68,th:0,ph:1.3,t:[0,14,0]},
+ build(S){const bk=cyl(7,7,17,GLASS(.25),0,8.5,0);S.o.wt=cyl(6.7,6.7,13,0x3a8fd6,0,6.5,0,root,{transparent:true,opacity:.55});S.o.th=thermo3D(root,0,3,0,34);S.o.th.g.position.set(1,3,0);root.add(new THREE.Mesh());S.o.bub=[];S.o.k='';label('beaker of water',-13,6,0,2.2);label('bulb',4,4,3,1.8)},
+ upd(S,dt,t){const hot=S.pos==='bot'?3.5:0,Tr=S.T+(S.T>30?hot:0);S.Tr=Tr;S.o.th.set(Tr);S.o.wt.material.color.copy(waterCol(S.T));S.o.th.g.position.y=S.pos==='bot'?1.2:5},
+ read(S){const r=Math.round(S.Tr*2)/2;return{html:`The liquid column ends at <b>${fx(S.Tr,1)} °C</b>.<br>${Math.abs(S.Tr-Math.round(S.Tr))<.01?`It is on the ${Math.round(S.Tr)} °C mark.`:`It is halfway between ${Math.floor(S.Tr)} and ${Math.ceil(S.Tr)} °C, so read ${fx(S.Tr,1)} °C.`}${S.pos==='bot'?'<br><span class="bad">The bulb touches the hot bottom, so it reads too high. Lift it into the water.</span>':''}${S.T>=100?'<br>Water boils at 100 °C.':S.T<=0?'<br>Ice melts at 0 °C.':''}`,row:S.pos==='bot'?null:['Bulb in the middle of the water',fx(S.Tr,1)+' °C','Smallest division 1 °C, read to ±0.5 °C']}},
+ close:{h:200,draw(x,w,h,S){const T=S.Tr,sc=(h-30)/8,Y=t=>h/2-(t-T)*sc,cx=w*.35;x.fillStyle='#f8f8ee';x.fillRect(cx-40,0,150,h);x.strokeStyle='#111';x.fillStyle='#111';x.lineWidth=1.3;x.font='bold 13px sans-serif';x.textAlign='left';
+  for(let t=Math.floor(T-5);t<=T+5;t++){const y=Y(t);if(y<3||y>h-3)continue;const mj=t%10==0,f=t%5==0;x.beginPath();x.moveTo(cx,y);x.lineTo(cx+(mj?34:f?24:16),y);x.stroke();if(mj||f)x.fillText(t+' °C',cx+42,y+4)}
+  x.fillStyle='#d01f1f';x.fillRect(cx-30,Y(T),20,h);x.fillRect(cx-4,0,0,0);x.strokeStyle='#C0502F';x.setLineDash([4,3]);x.beginPath();x.moveTo(cx-34,Y(T));x.lineTo(w-10,Y(T));x.stroke();x.setLineDash([]);x.fillStyle='#C0502F';x.fillText('top of the liquid',cx+120,Y(T)-6)}},
+ demo:[{pos:'mid',T:20},{T:45.5},{T:80},{T:100},{pos:'bot'}],rand(S){S.T=rnd(0,100,.5);S.pos='mid'},
+ learn:['The thermometer measures temperature in °C. The liquid expands and rises as it gets hotter.','Put the bulb in the middle of the liquid and wait for a steady reading.','Read with your eye level with the top of the column.'],
+ mist:['Letting the bulb touch the bottom or sides of the beaker.','Reading before the column settles.','Reading from above or below the column.']});
+
+add({cat:'heat',name:'Bunsen/spirit burner, tripod & wire gauze',short:'Burner & tripod',
+ does:'A <b>Bunsen burner</b> heats things on a <b>tripod</b> and <b>wire gauze</b>. With the air hole open the flame is blue and hot (no soot). With it closed the flame is yellow, sooty and cooler: the safety flame.',
+ how:['Light the burner with the air hole closed (yellow flame). Place the tripod and gauze with the beaker on top.','Open the air hole to get the hot blue flame and heat the water. Stir and watch the thermometer.','Switch off the gas and let everything cool before touching it.'],
+ why:'With the air hole open, the gas burns completely and gives more heat. The gauze spreads the heat evenly and stops the glass cracking.',
+ ctrls:[{k:'bn',l:'Burner',v:'bun',opts:[['bun','Bunsen burner (gas)'],['spirit','Spirit burner']]},{k:'air',l:'Air hole (Bunsen)',v:2,opts:[[0,'Closed: yellow safety flame'],[1,'Half open'],[2,'Fully open: blue flame']]},{k:'t',l:'Heating time',min:0,max:300,step:10,v:0,u:'s'}],
+ cam:{r:70,th:.25,ph:1.15,t:[0,14,0]},
+ init(S){S.pts=[]},
+ build(S){const st=M(0x555b60);cyl(5,6,1.4,0x333a40,0,.7,0);S.o.bar=cyl(1.4,1.4,12,0x888888,0,7,0);S.o.col=cyl(1.8,1.8,2,0x555b60,0,4,0);S.o.sp=grp(0,0,0);
+  S.o.tr=grp(0,0,0);for(let i=0;i<3;i++){const a=i*2.094+.5;const l=cyl(.4,.4,17,st,Math.cos(a)*6,8.5,Math.sin(a)*6,S.o.tr);l.rotation.z=Math.cos(a)*.0;}
+  cyl(7.6,7.6,.4,st,0,17.2,0,S.o.tr);const gz=cyl(7,7,.15,0x9a9a90,0,17.5,0,S.o.tr,{transparent:true,opacity:.55});
+  cyl(5.8,5.8,12,GLASS(.28),0,24,0);S.o.wt=cyl(5.6,5.6,8,0x3a8fd6,0,22,0,root,{transparent:true,opacity:.55});
+  S.o.th=thermo3D(root,2.5,19.5,0,26);S.o.th.g.scale.setScalar(.78);S.o.fl=grp(0,0,0);S.o.fo=cyl(0,1,1,0xffffff,0,0,0,S.o.fl);S.o.fi=cyl(0,.6,1,0xffffff,0,0,0,S.o.fl);S.o.k='';label('beaker',-9,26,0,2);label('wire gauze',-11,17.5,0,1.8);label('tripod',-9,9,4,1.8);S.o.bub=[];for(let i=0;i<10;i++)S.o.bub.push(sph(.35,0xffffff,(Math.random()-.5)*7,20,(Math.random()-.5)*7))},
+ rate(S){return S.bn==='spirit'?.14:[.1,.22,.38][S.air]},
+ upd(S,dt,t){const T=Math.min(100,20+cur.rate(S)*S.t);S.Tw=T;S.o.th.set(T);S.o.wt.material.color.copy(waterCol(T));const bun=S.bn==='bun';S.o.bar.visible=S.o.col.visible=bun;const col=bun?([0xe8a317,0x4a90e0,0x2e6fd0][S.air]):0xe8a317,hh=bun?[8,6,5][S.air]:4;
+  const fl=1+.1*Math.sin(t*20);S.o.fo.scale.set(1,hh*fl,1);S.o.fo.position.y=(bun?10:6)+hh*fl/2;S.o.fo.material.color.setHex(col);S.o.fo.material.transparent=true;S.o.fo.material.opacity=.75;S.o.fi.scale.set(.8,hh*.5,.8);S.o.fi.position.y=(bun?10:6)+hh*.25;S.o.fi.material.color.setHex(bun?(S.air==2?0xcfe6ff:0xf5d36a):0xf5d36a);S.o.fo.geometry.dispose();S.o.fo.geometry=new THREE.CylinderGeometry(0,bun?1:1.3,1,16);S.o.fi.geometry.dispose();S.o.fi.geometry=new THREE.CylinderGeometry(0,.6,1,16);
+  S.o.bub.forEach((b,i)=>{b.visible=T>=99;b.position.y=18+((t*6+i*3.7)%9);});if(!bun){S.o.fo.position.y=6+hh/2;} },
+ read(S){const T=S.Tw,f={0:'yellow, sooty and cooler',1:'blue-yellow, medium hot',2:'blue, no soot, hottest'}[S.air];return{html:`${S.bn==='bun'?`Air hole ${['closed','half open','fully open'][S.air]}: the flame is <b>${f}</b>.`:'Spirit burner: a small, yellow-blue, cooler flame.'}<br>Heated for <b>${S.t} s</b>: the thermometer reads <b>${fx(T,0)} °C</b>${T>=100?' (the water is boiling and stays at 100 °C)':''}.`,row:[`${S.bn==='bun'?'Bunsen, air hole '+['closed','half open','open'][S.air]:'Spirit burner'}, ${S.t} s`,fx(T,0)+' °C',S.bn==='bun'&&S.air==0?'Yellow flame makes soot':'Stir while heating']}},
+ onrec(S){S.pts=S.pts.filter(p=>p[0]!==S.t);S.pts.push([S.t,S.Tw])},
+ close:{h:220,draw(x,w,h,S){graph(x,w,h,S.pts,{xl:'Time (s)',yl:'Temperature (°C)',xm:300,ym:100,xd:0,yd:0,origin:false})}},
+ demo:[{bn:'bun',air:0,t:0},{air:2,t:0},{t:100},{t:200},{t:300}],rand(S){S.air=pick([0,1,2]);S.bn=pick(['bun','bun','spirit']);S.t=rnd(20,260,10);S.pts=[]},
+ learn:['The Bunsen burner gives a blue, hot flame with the air hole open and a yellow, sooty flame with it closed.','The tripod holds the beaker and the gauze spreads the heat evenly.','Water stops getting hotter at its boiling point, 100 °C, while it boils.'],
+ mist:['Heating with the yellow flame, which leaves soot on the beaker.','Putting the thermometer against the hot glass.','Touching the burner or the gauze while still hot.']});
+
+add({cat:'heat',name:'Calorimeter, lagging & stirrer',short:'Calorimeter',
+ does:'A <b>calorimeter</b> is a shiny metal can inside an insulating jacket (lagging) with a lid and a stirrer. It keeps heat from escaping so we can measure the <b>specific heat capacity</b> of a metal by the method of mixtures.',
+ how:['Put a known mass of water at room temperature in the calorimeter and note the start temperature.','Heat the metal block in boiling water (100 °C), then quickly lower it into the calorimeter and stir.','Read the highest temperature. Heat lost by the block = heat gained by the water and the can.'],
+ why:'The lid, lagging and polished surface reduce heat lost by conduction, convection and radiation, so almost all the heat lost by the block goes into the water and can.',
+ ctrls:[{k:'stage',l:'Step',min:0,max:3,step:1,v:0,fmt:v=>['0: water and can at 20 °C','1: heat the block to 100 °C','2: transfer and stir','3: read the highest temperature'][Math.round(v)]},{k:'mt',l:'Metal block',v:'alu',opts:[['alu','Aluminium'],['cu','Copper'],['fe','Iron'],['pb','Lead']]}],
+ cam:{r:72,th:.2,ph:1.15,t:[6,12,0]},
+ init(S){S.mb=rnd(100,200,10);S.mw=rnd(100,150,10);S.mc=50;S.tc=0;S.Tm=20},
+ cmap:{alu:.9,cu:.39,fe:.45,pb:.13},
+ Tf(S){const cb=cur.cmap[S.mt],C=S.mw*4.2+S.mc*.39,B=S.mb*cb;return(B*100+C*20)/(B+C)},
+ build(S){const cg=grp(14,0,0);S.o.cg=cg;cyl(7.5,7.5,13,0xe6dcb8,0,6.5,0,cg);cyl(5.5,5.5,11,0xc27b3a,0,7,0,cg,{metalness:.6});S.o.cw=cyl(5.2,5.2,8,0x3a8fd6,0,6,0,cg,{transparent:true,opacity:.6});cyl(7.6,7.6,.6,0x888888,0,13.2,0,cg).visible=false;
+  const tm=new THREE.Mesh(new THREE.TorusGeometry(3.2,.2,8,24),M(0x888888));tm.rotation.x=Math.PI/2;tm.position.set(0,10,0);cg.add(tm);cyl(.15,.15,10,0x888888,3.2,13,0,cg);label('calorimeter (copper can)',14,19.5,0,2.2);label('lagging',23,7,0,1.8);label('stirrer',20,15,0,1.8);
+  S.o.th=thermo3D(cg,-2.5,2.5,0,22);S.o.th.g.scale.setScalar(.8);const bw=grp(-16,0,0);S.o.bw=bw;cyl(6,6,13,GLASS(.28),0,6.5,0,bw);cyl(5.8,5.8,10,0x3a8fd6,0,5.4,0,bw,{transparent:true,opacity:.5});label('boiling water',-16,16,0,2.2);
+  S.o.bl=box(1,1,1,0x9aa0a6,0,0,0);S.o.th2=cyl(.12,.12,1,0xeeeeee,0,0,0);S.o.dt=tex(256,96,()=>{});const dp=new THREE.Mesh(new THREE.PlaneGeometry(10,3.75),new THREE.MeshBasicMaterial({map:S.o.dt}));dp.position.set(14,26,0);root.add(dp);S.o.dk='';S.bx=-16;S.by=10},
+ upd(S,dt){const st=Math.round(S.stage),tgt=[[-16,24],[-16,8],[14,22],[14,6.5]][st];S.bx+=(tgt[0]-S.bx)*Math.min(1,dt*3);S.by+=(tgt[1]-S.by)*Math.min(1,dt*3);const mb=S.mb,sz=Math.cbrt(mb/ (S.mt==='pb'?11.3:S.mt==='alu'?2.7:S.mt==='cu'?8.9:7.9));const s=sz*1.1;S.o.bl.scale.set(s,s,s);S.o.bl.material.color.set({alu:0xc7ccd1,cu:0xb8693b,fe:0x5a5d62,pb:0x77797f}[S.mt]);S.o.bl.position.set(S.bx,S.by,0);S.o.th2.scale.y=Math.max(.1,40-S.by);S.o.th2.position.set(S.bx,S.by+(40-S.by)/2,0);
+  if(S.stage<3||S.stage<2){}if(st>=2){S.tc=Math.min(1,S.tc+dt*.35)}else S.tc=0;const Tf=cur.Tf(S),T=st>=2?20+(Tf-20)*S.tc:20;S.Tnow=T;S.o.th.set(T);S.o.cw.material.color.copy(waterCol(T));const k=fx(T,1);if(k!==S.o.dk){S.o.dk=k;retex(S.o.dt,(x,w,h)=>{x.fillStyle='#222';x.fillRect(0,0,w,h);x.fillStyle='#9fe870';x.font='bold 52px monospace';x.textAlign='center';x.fillText(k+' °C',w/2,h*.68)})}},
+ read(S){const Tf=cur.Tf(S),Tm=Math.round(Tf*2)/2,cb=cur.cmap[S.mt],C=S.mw*4.2+S.mc*.39,cc=C*(Tm-20)/(S.mb*(100-Tm)),nm={alu:'aluminium',cu:'copper',fe:'iron',pb:'lead'}[S.mt];
+  const base=`Water ${S.mw} g, can ${S.mc} g (copper), block ${S.mb} g.`;const st=Math.round(S.stage);if(st<3)return{html:base+'<br>'+['Water and can at 20 °C.','Heat the block in boiling water until it is at 100 °C.',`Block moved in: the temperature is rising, now ${fx(S.Tnow,1)} °C. Keep stirring.`][st],row:null};
+  return{html:`${base}<br>Highest temperature = <b>${fx(Tm,1)} °C</b>. Rise of the water = ${fx(Tm-20,1)} °C; fall of the block = ${fx(100-Tm,1)} °C.<br>Heat gained by water and can = (${S.mw} × 4.2 + ${S.mc} × 0.39) × ${fx(Tm-20,1)} = ${fx(C*(Tm-20),0)} J<br>Heat lost by the block = ${S.mb} × c × ${fx(100-Tm,1)}<br>So c = ${fx(C*(Tm-20),0)} ÷ (${S.mb} × ${fx(100-Tm,1)}) = <b>${fx(cc,2)} J/g°C</b> (${nm}: table value ${cb})`,row:[`${nm}, ${S.mb} g, water ${S.mw} g`,`T = ${fx(Tm,1)} °C`,`c = ${fx(cc,2)} J/g°C`]}},
+ close:{h:150,draw(x,w,h,S){const Tf=cur.Tf(S),C=S.mw*4.2+S.mc*.39,g=C*(Tf-20),mx=Math.max(g,1)*1.15,fr=Math.round(S.stage)>=3?1:0;x.fillStyle='#14303A';x.font='bold 13px sans-serif';x.textAlign='left';
+  [['Heat lost by the block',g*fr,'#C0502F',34],['Heat gained by water and can',g*fr,'#1F7A74',84]].forEach(([t,v,c,y])=>{x.fillText(t+(fr?': '+fx(v,0)+' J':''),14,y-6);x.fillStyle='#eee6d6';x.fillRect(14,y,w-28,22);x.fillStyle=c;x.fillRect(14,y,(w-28)*v/mx,22);x.fillStyle='#14303A'});x.fillStyle='#555';x.font='12px sans-serif';x.fillText('Both bars are equal: energy is conserved (ignoring small losses).',14,h-10)}},
+ demo:[{stage:0},{stage:1},{stage:2},{stage:3}],rand(S){S.mb=rnd(100,200,10);S.mw=rnd(100,150,10);S.mt=pick(['alu','cu','fe','pb']);S.stage=0;S.tc=0},
+ learn:['Heat lost by the hot block = heat gained by the cold water and the calorimeter.','c = (m_w c_w + m_c c_c)(T − T₀) ÷ [m_b (100 − T)]. The specific heat capacity of water is 4.2 J/g°C.','Lagging, a lid, a shiny can and stirring reduce heat loss and give an even temperature.'],
+ mist:['Taking too long to move the hot block, so it cools before it reaches the water.','Not stirring, so the thermometer misses the highest temperature.','Splashing hot water out of the can.']});
+
+let _ac=null;function beep(f,g,d){try{_ac=_ac||new (window.AudioContext||window.webkitAudioContext)();const o=_ac.createOscillator(),a=_ac.createGain();o.frequency.value=f;o.type='sine';a.gain.value=0;o.connect(a);a.connect(_ac.destination);const t=_ac.currentTime;a.gain.linearRampToValueAtTime(g,t+.05);a.gain.linearRampToValueAtTime(0,t+d);o.start(t);o.stop(t+d+.05)}catch(e){}}
+add({cat:'heat',name:'Tuning forks & resonance tube',short:'Tuning fork & tube',
+ does:'A <b>tuning fork</b> makes a pure note of fixed frequency. Held over a tube of air with the water level adjusted, the air <b>resonates</b> at certain lengths and the sound suddenly becomes much louder.',
+ how:['Choose a fork. Strike it and hold it over the open top of the tube.','Raise or lower the water level and listen. Find the first loud sound: that air length is L₁.','Find the next loud sound, L₂. The wavelength is λ = 2(L₂ − L₁), and the speed of sound is v = f × λ.'],
+ why:'Resonance happens when the air column length fits a quarter-wavelength (then three quarters, ...) of the sound. The difference between two resonances is half a wavelength, and it cancels the end correction.',
+ ctrls:[{k:'f',l:'Tuning fork frequency',v:512,opts:[[256,'256 Hz'],[320,'320 Hz'],[384,'384 Hz'],[512,'512 Hz']]},{k:'L',l:'Length of the air column L',min:5,max:100,step:.5,v:40,u:'cm'}],
+ btns:[{l:'Strike the fork (sound)',fn:S=>{S.str=3;const lo=cur.loud(S);beep(S.f,.04+.2*lo,2.2)}}],
+ cam:{r:150,th:0,ph:1.4,t:[0,50,0]},
+ init(S){S.rs=[];S.str=0},
+ lam(S){return 34000/S.f},
+ Lk(S){const l=cur.lam(S),e=.9;return[l/4-e,3*l/4-e,5*l/4-e].filter(v=>v<=100)},
+ loud(S){return Math.max(0,...cur.Lk(S).map(l=>Math.exp(-Math.pow((S.L-l)/1.6,2))))},
+ build(S){const st=M(0x555b60);box(30,2,16,0x2f3b44,0,1,0);cyl(.8,.8,118,st,-16,60,0);cyl(2.5,2.5,106,GLASS(.28),0,55,0);S.o.wt=cyl(2.3,2.3,1,0x3a8fd6,0,5,0,root,{transparent:true,opacity:.7});
+  const rl=new THREE.Mesh(new THREE.PlaneGeometry(2.2,100),new THREE.MeshBasicMaterial({map:vrulerTex(100,12)}));rl.position.set(5.5,52,0);root.add(rl);label('cm scale',5.5,106,0,2.4);
+  S.o.fk=grp(0,112,0);box(.6,16,1.6,0xc7ccd1,-1,8,0,S.o.fk);box(.6,16,1.6,0xc7ccd1,1,8,0,S.o.fk);box(3,.6,1.6,0xc7ccd1,0,0,0,S.o.fk);cyl(.5,.5,8,0x888,0,-4,0,S.o.fk);label('tuning fork',-12,126,0,3);S.o.wv=tex(64,512,()=>{});const w=new THREE.Mesh(new THREE.PlaneGeometry(4.2,100),new THREE.MeshBasicMaterial({map:S.o.wv,transparent:true,opacity:.9}));w.position.set(0,54,2.6);root.add(w);S.o.w=w},
+ upd(S,dt,t){S.str=Math.max(0,S.str-dt);const Hw=105-S.L;S.o.wt.scale.y=Math.max(.1,Hw);S.o.wt.position.y=Hw/2+2;S.o.fk.position.y=112+(S.str>0?Math.sin(t*90)*.15:0);S.o.fk.children[0].position.x=-1-(S.str>0?Math.sin(t*90)*.18:0);S.o.fk.children[1].position.x=1+(S.str>0?Math.sin(t*90)*.18:0);
+  const lo=cur.loud(S);S.lo=lo;const amp=S.str>0?lo:0;retex(S.o.wv,(x,w,h)=>{x.clearRect(0,0,w,h);const L=S.L,Lt=105-L,y0=h*(1-(Lt)/105*1.0);const l4=cur.lam(S)/4;x.fillStyle='rgba(255,160,40,.35)';for(let j=0;j<60;j++){const y=h*(1-(105-j/60*L-Lt+Lt)/105*0)}
+   const top=0,bot=h*(L/105);x.strokeStyle='rgba(220,90,20,.95)';x.lineWidth=3;for(let k=0;k<30;k++){const yy=top+bot*(k+.5)/30,d=(yy/h*105);const env=Math.cos(2*Math.PI*(L-d*1+0)/cur.lam(S)*1*0+Math.PI/2*0);const nodeD=Math.abs(Math.cos(2*Math.PI*(L-d)/cur.lam(S)+Math.PI/2*0));const disp=(1-Math.sin(2*Math.PI*(L-d)/cur.lam(S)+Math.PI/2)*0)*0;const a=Math.sin(2*Math.PI*(L-d)/cur.lam(S))*Math.sin(t*20)*amp*14;x.beginPath();x.moveTo(w/2-10,yy+a*0);x.lineTo(w/2+10,yy);x.stroke();x.beginPath();x.arc(w/2+a,yy,2,0,7);x.stroke()}})},
+ read(S){const lo=S.lo,res=lo>.85,rs=S.rs.slice().sort((a,b)=>a-b);let extra='';if(rs.length>=2){const lam=2*(rs[1]-rs[0]);extra=`<br>Recorded resonances: L₁ = ${fx(rs[0],1)} cm, L₂ = ${fx(rs[1],1)} cm.<br>λ = 2(L₂ − L₁) = ${fx(lam,1)} cm; v = fλ = ${S.f} × ${fx(lam/100,2)} = <b>${fx(S.f*lam/100,0)} m/s</b>`}
+  return{html:`Fork ${S.f} Hz, air column L = <b>${fx(S.L,1)} cm</b>.<br>Loudness: <b>${res?'LOUD: resonance!':lo>.4?'getting louder':'quiet'}</b> ${'█'.repeat(Math.round(lo*10))}${'░'.repeat(10-Math.round(lo*10))}${extra}`,row:res?[`Fork ${S.f} Hz`,`Resonance at L = ${fx(S.L,1)} cm`,'Loudest sound found']:null}},
+ onrec(S){if(S.lo>.85)S.rs=[...S.rs.filter(v=>Math.abs(v-S.L)>3),S.L].slice(-2)},
+ close:{h:120,draw(x,w,h,S){const lo=S.lo||0;x.fillStyle='#14303A';x.font='bold 13px sans-serif';x.textAlign='left';x.fillText('Loudness of the sound',14,22);x.fillStyle='#eee6d6';x.fillRect(14,34,w-28,26);x.fillStyle=lo>.85?'#1F7A74':'#E9A23B';x.fillRect(14,34,(w-28)*lo,26);x.fillStyle='#555';x.font='12px sans-serif';x.fillText(lo>.85?'Resonance! Press "Record in notebook" to keep this length.':'Slide the water level slowly and listen for the loudest note.',14,86);x.fillText('Press "Strike the fork" to hear it.',14,106)}},
+ demo:[{f:512,L:10},s=>({L:+(cur.Lk(s)[0]).toFixed(1)}),s=>({L:+(cur.Lk(s)[1]).toFixed(1)})],
+ work(S){const L=cur.Lk(S),lam=2*(L[1]-L[0]);return `Fork ${S.f} Hz. First resonance L₁ = ${fx(L[0],1)} cm, second L₂ = ${fx(L[1],1)} cm.<br>λ = 2(L₂ − L₁) = ${fx(lam,1)} cm = ${fx(lam/100,2)} m, so v = fλ = ${S.f} × ${fx(lam/100,2)} = <b>${fx(S.f*lam/100,0)} m/s</b> (speed of sound in air is about 340 m/s).`},
+ rand(S){S.f=pick([256,320,384,512]);S.L=rnd(10,90,.5);S.rs=[]},
+ learn:['Resonance: the air column vibrates strongly when its length fits (2k+1) quarter-wavelengths, and the sound gets much louder.','λ = 2(L₂ − L₁) and v = fλ. Using the difference removes the end correction.','A higher-frequency fork has a shorter wavelength, so its resonances come closer together.'],
+ mist:['Striking the fork on a hard bench, which damages it.','Moving the water level too fast and passing the resonance.','Using L₁ alone as λ ÷ 4 and forgetting the end correction.']});
+
+add({cat:'heat',name:'Ripple tank (waves)',short:'Ripple tank',
+ does:'A <b>ripple tank</b> shows how water waves behave. The bright lines are crests and the wavelength λ is the distance between two crests. The same behaviour is true for sound and light.',
+ how:['Choose plane waves first. Change the frequency f and watch the wavelength change: v = fλ stays the same.','Reflection: waves bounce off a barrier with angle of incidence = angle of reflection.','Refraction: in shallow water the wavelength is shorter and the waves bend towards the normal. Diffraction: waves spread out through a gap, most when the gap is about one wavelength.'],
+ why:'The speed of water waves depends on depth. The frequency does not change when waves cross a boundary, so a slower speed means a shorter wavelength.',
+ ctrls:[{k:'mode',l:'What to show',v:'plane',opts:[['plane','Plane waves'],['refl','Reflection at a barrier'],['refr','Refraction (deep to shallow water)'],['diff','Diffraction through a gap']]},{k:'f',l:'Frequency of the dipper',min:3,max:10,step:1,v:5,u:'Hz'},{k:'ang',l:'Angle of the waves to the normal',min:0,max:60,step:5,v:30,u:'°'},{k:'gap',l:'Width of the gap',min:2,max:24,step:1,v:6,u:'cm'}],
+ cam:{r:92,th:0,ph:.62,t:[0,0,0]},
+ init(S){S.t0=0},
+ build(S){box(70,3,52,0x555b60,0,1.5,0);box(64,.4,46,0x1b3a52,0,2.9,0);S.o.cv=document.createElement('canvas');S.o.cv.width=200;S.o.cv.height=146;S.o.cx=S.o.cv.getContext('2d');S.o.im=S.o.cx.createImageData(200,146);S.o.tx=new THREE.CanvasTexture(S.o.cv);const pl=new THREE.Mesh(new THREE.PlaneGeometry(64,46.7),new THREE.MeshBasicMaterial({map:S.o.tx}));pl.rotation.x=-Math.PI/2;pl.position.y=3.15;root.add(pl);label('ripple tank (top view)',0,6,-26,2.4);S.o.cvk=null},
+ upd(S,dt,t){const W=200,H=146,d=S.o.im.data,v1=12,lam1=v1/S.f,k1=2*Math.PI/lam1,om=2*Math.PI*S.f*.4,th=S.ang*D2R,sn=Math.sin(th),cs=Math.cos(th);let lam2=lam1*.55,k2=2*Math.PI/lam2,s2=Math.min(.999,sn*lam2/lam1),c2=Math.sqrt(1-s2*s2);S.lam=lam1;S.v=v1;
+  const ns=S.mode==='diff'?clamp(Math.round(S.gap/(lam1/4)),3,26):0,src=[];if(ns)for(let j=0;j<ns;j++)src.push(-S.gap/2+S.gap*j/(ns-1));const ph=om*t;
+  for(let j=0;j<H;j++){const y=(H/2-j)/H*46.7;for(let i=0;i<W;i++){const x=(i-W/2)/W*64;let I=0,sh=0,wall=0;
+   if(S.mode==='plane')I=Math.cos(k1*y+ph);
+   else if(S.mode==='refl'){const yw=-16;if(y<yw){wall=1}else{I=.6*Math.cos(k1*(sn*x-cs*y)-ph)+.6*Math.cos(k1*(sn*x+cs*y)-ph-2*k1*cs*yw*-1*-1+0)}}
+   else if(S.mode==='refr'){if(y>0)I=Math.cos(k1*(sn*x-cs*y)-ph);else{sh=1;I=Math.cos(k2*(s2*x-c2*y)-ph)}}
+   else{if(Math.abs(y)<.7&&Math.abs(x)>S.gap/2)wall=1;else if(y>=0)I=Math.cos(k1*y+ph*0-(-ph)+0);else{let a=0;for(let q=0;q<ns;q++){const r=Math.hypot(x-src[q],y);a+=Math.cos(k1*r-ph)/Math.sqrt(r+2)}I=a/ns*Math.min(4,Math.sqrt(2+0)*2.6)*Math.sqrt(S.gap/lam1>3?1:1)}}
+   const b=.5+.42*clamp(I,-1.2,1.2)/1.2,o=(j*W+i)*4;if(wall){d[o]=40;d[o+1]=40;d[o+2]=46}else{const tint=sh?25:0;d[o]=30+60*b+tint;d[o+1]=90+120*b+tint;d[o+2]=140+100*b}d[o+3]=255}}
+  S.o.cx.putImageData(S.o.im,0,0);S.o.tx.needsUpdate=true},
+ read(S){const l=S.lam,v=S.v,l2=l*.55;const t={plane:'Plane waves travel across the tank.',refl:`Angle of incidence = angle of reflection = <b>${S.ang}°</b> (measured from the normal).`,refr:`In the shallow water the wavelength falls from ${fx(l,2)} cm to <b>${fx(l2,2)} cm</b> and the waves bend towards the normal. Frequency stays ${S.f} Hz.`,diff:`Gap ${S.gap} cm vs wavelength ${fx(l,1)} cm: ${S.gap<=l*1.3?'<b>strong diffraction</b>, the waves spread out in semicircles.':S.gap<=l*3?'some spreading at the edges.':'little spreading: the waves mostly go straight on.'}`}[S.mode];
+  return{html:`f = <b>${S.f} Hz</b>, wavelength λ = <b>${fx(l,2)} cm</b>, speed v = fλ = ${S.f} × ${fx(l,2)} = <b>${fx(S.f*l,0)} cm/s</b><br>${t}`,row:[`${{plane:'Plane waves',refl:'Reflection',refr:'Refraction',diff:'Diffraction'}[S.mode]}, f = ${S.f} Hz`,`λ = ${fx(l,2)} cm, v = ${fx(S.f*l,0)} cm/s`,S.mode==='diff'?`Gap ${S.gap} cm`:'v = fλ']}},
+ demo:[{mode:'plane',f:4},{f:8},{mode:'refl',ang:30},{mode:'refr',ang:40},{mode:'diff',gap:5},{gap:20}],rand(S){S.mode=pick(['plane','refl','refr','diff']);S.f=rnd(3,10,1);S.ang=rnd(10,55,5);S.gap=rnd(3,22,1)},
+ learn:['Wave speed v = f × λ. A higher frequency gives a shorter wavelength at the same speed.','Reflection: angle of incidence = angle of reflection. Refraction: waves slow down and bend towards the normal in shallow water, but their frequency does not change.','Diffraction is greatest when the gap is about the same size as the wavelength.'],
+ mist:['Measuring λ from one crest to the next trough instead of crest to crest.','Measuring angles from the wavefront instead of from the normal.','Forgetting that the frequency stays the same when waves are refracted.']});
+
+/* ---------- start ---------- */
+document.addEventListener('DOMContentLoaded',()=>{
+ initGL();buildNav();
+ $('#show').onclick=doShow;$('#rand').onclick=doRand;$('#rec').onclick=doRec;$('#rv').onclick=()=>cur&&hasGL&&setCam();
+ $('#nbclr').onclick=()=>{notes=[];$('#nbody').innerHTML='';$('#nb').classList.add('hide')};
+ selectInst(0);mark();tried.clear();$('#prog').style.width='0';$('#progt').textContent='Instruments explored: 0 of '+INST.length;
+ document.querySelectorAll('.chip').forEach(c=>c.classList.remove('done'));
+ requestAnimationFrame(tick);
+});
+
 </script></body></html>
