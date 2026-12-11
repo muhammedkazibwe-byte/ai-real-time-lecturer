@@ -19,7 +19,6 @@ from groq import Groq as GroqClient
 import os
 import json
 import tempfile
-import shutil
 from gtts import gTTS
 import io
 import urllib.parse
@@ -33,11 +32,8 @@ import theme
 
 # PDF Generation Imports (Fixes SimpleDocTemplate NameError)
 from reportlab.lib.pagesizes import letter
-from reportlab.platypus import (
-    SimpleDocTemplate, Paragraph, Spacer, Image as RLImage, Table, TableStyle, HRFlowable,
-)
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib import colors
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Image as RLImage
+from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.utils import ImageReader
 
 # --- DEFAULT CONFIGURATION ---
@@ -59,102 +55,16 @@ theme.setup_page("Nua Scholar")
 
 
 # --- PDF GENERATION HELPERS ---
-_PDF_CHARS = {
-    "\u2192": "->", "\u2190": "<-", "\u2248": "~", "\u2264": "<=", "\u2265": ">=",
-    "\u2260": "!=", "\u0394": "Delta ", "\u03bb": "lambda", "\u03c0": "pi", "\u03bc": "u",
-    "\u03b1": "alpha", "\u03b2": "beta", "\u03b3": "gamma", "\u03b8": "theta", "\u03c1": "rho",
-    "\u03c9": "omega", "\u03a9": "Ohm", "\u2212": "-", "\u2011": "-", "\u00b7": "-",
-    "\u2713": "(yes)", "\u2717": "(no)", "\u2022": "-", "\u2018": "'", "\u2019": "'",
-    "\u201c": '"', "\u201d": '"', "\u2026": "...", "\u00a0": " ",
-    "\u2080": "0", "\u2081": "1", "\u2082": "2", "\u2083": "3", "\u2084": "4",
-    "\u2085": "5", "\u2086": "6", "\u2087": "7", "\u2088": "8", "\u2089": "9",
-}
-
-
-def _clean_inline(text):
-    """Turn markdown inside one line into clean PDF markup (no stray * # ` | symbols)."""
-    t = re.sub(r"<br\s*/?>", " ", str(text), flags=re.I)
-    for k, v in _PDF_CHARS.items():
-        t = t.replace(k, v)
-    t = re.sub(r"\\[()\[\]]", "", t)  # LaTeX brackets
-    t = t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    t = re.sub(r"`([^`]*)`", r"\1", t)
-    t = re.sub(r"\*\*\*(.+?)\*\*\*", r"<b><i>\1</i></b>", t)
-    t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
-    t = re.sub(r"__(.+?)__", r"<b>\1</b>", t)
-    t = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<i>\1</i>", t)
-    return t.replace("**", "").replace("`", "")
-
-
-def _P(text, style, **kw):
-    try:
-        return Paragraph(_clean_inline(text), style, **kw)
-    except Exception:
-        return Paragraph(re.sub(r"<[^>]+>", "", _clean_inline(text)), style, **kw)
-
-
 def _safe_para(line, style):
-    return _P(line, style)
-
-
-def markdown_to_flowables(text, styles):
-    """Convert the AI's markdown (headings, bullets, tables, bold) to clean PDF content."""
-    body = styles["Normal"]
-    out, lines, i = [], str(text).split("\n"), 0
-    while i < len(lines):
-        raw = lines[i].rstrip()
-        s = raw.strip()
-        i += 1
-        if not s:
-            continue
-        if re.fullmatch(r"[-*_=]{3,}", s):
-            out.append(HRFlowable(width="100%", color=colors.lightgrey, spaceBefore=4, spaceAfter=6))
-            continue
-        if s.startswith("|") and s.count("|") >= 2:
-            rows = [s]
-            while i < len(lines) and lines[i].strip().startswith("|"):
-                rows.append(lines[i].strip())
-                i += 1
-            data = []
-            for r in rows:
-                cells = [c.strip() for c in r.strip("|").split("|")]
-                if all(re.fullmatch(r":?-{2,}:?", c) or not c for c in cells):
-                    continue
-                data.append(cells)
-            if data:
-                n = max(len(r) for r in data)
-                data = [[_P(c, body) for c in r + [""] * (n - len(r))] for r in data]
-                t = Table(data, repeatRows=1, hAlign="LEFT")
-                t.setStyle(TableStyle([
-                    ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
-                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eee6d6")),
-                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ]))
-                out += [t, Spacer(1, 8)]
-            continue
-        m = re.match(r"^(#{1,6})\s*(.*?)\s*#*$", s)
-        if m:
-            out.append(_P(m.group(2), styles["Heading2" if len(m.group(1)) <= 2 else "Heading3"]))
-            continue
-        m = re.match(r"^(\s*)[-*\u2022]\s+(.*)$", raw)
-        if m:
-            ind = min(len(m.group(1)) // 2, 3) * 14
-            st_ = ParagraphStyle("bul", parent=body, leftIndent=16 + ind, bulletIndent=4 + ind)
-            out.append(_P(m.group(2), st_, bulletText="\u2022"))
-            continue
-        m = re.match(r"^\s*(\d+)[.)]\s+(.*)$", raw)
-        if m:
-            st_ = ParagraphStyle("num", parent=body, leftIndent=20, bulletIndent=2)
-            out.append(_P(m.group(2), st_, bulletText=m.group(1) + "."))
-            continue
-        m = re.match(r"^>\s?(.*)$", s)
-        if m:
-            st_ = ParagraphStyle("quo", parent=body, leftIndent=14, textColor=colors.HexColor("#555555"))
-            out.append(_P(m.group(1), st_))
-            continue
-        out.append(_P(s, body))
-        out.append(Spacer(1, 4))
-    return out
+    """Build a PDF paragraph from AI text without ever crashing on stray <br>, <, & or **."""
+    line = re.sub(r"<br\s*/?>", " ", str(line), flags=re.I)
+    esc = line.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    esc = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", esc)
+    esc = re.sub(r"^\s*#+\s*(.*)$", r"<b>\1</b>", esc)
+    try:
+        return Paragraph(esc, style)
+    except Exception:
+        return Paragraph(re.sub(r"<[^>]+>", "", esc), style)
 
 
 def generate_pdf(content, filename):
@@ -166,7 +76,10 @@ def generate_pdf(content, filename):
     story.append(Paragraph("Nua Scholar", styles["Title"]))
     story.append(Spacer(1, 12))
 
-    story.extend(markdown_to_flowables(content, styles))
+    for line in content.split("\n"):
+        if line.strip():
+            story.append(_safe_para(line, styles["Normal"]))
+            story.append(Spacer(1, 6))
     doc.build(story)
     buffer.seek(0)
     return buffer.getvalue()
@@ -189,7 +102,10 @@ def generate_pdf_from_messages(messages, course_name):
         role = "Professor" if msg["role"] == "assistant" else "Student"
         story.append(Paragraph(f"<b>{role}:</b>", styles["Heading3"]))
 
-        story.extend(markdown_to_flowables(msg["content"], styles))
+        for line in msg["content"].split("\n"):
+            if line.strip():
+                story.append(_safe_para(line, styles["Normal"]))
+                story.append(Spacer(1, 4))
 
         if msg.get("image_url"):
             try:
@@ -368,7 +284,6 @@ def save_indexed_filelist(files):
 
 @st.cache_resource(show_spinner=False)
 def load_textbooks():
-    """Returns (vectorstore, files in the textbooks folder, files that could not be read)."""
     embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
     current_files = get_textbook_filelist()
     indexed = get_indexed_filelist()
@@ -376,9 +291,9 @@ def load_textbooks():
     if os.path.exists(CHROMA_DIR) and current_files == indexed and current_files:
         return Chroma(
             persist_directory=CHROMA_DIR, embedding_function=embeddings
-        ), current_files, []
+        ), current_files
 
-    docs, failed = [], []
+    docs = []
     for fn in current_files:
         path = os.path.join("textbooks", fn)
         ext = os.path.splitext(fn)[1].lower()
@@ -394,31 +309,22 @@ def load_textbooks():
                         metadata={"source": fn},
                     )
                 ]
-            loaded = [d for d in loaded if d.page_content.strip()]
-            if not loaded:
-                failed.append(f"{fn} (no readable text, maybe a scanned PDF)")
-                continue
             for d in loaded:
                 d.metadata["source"] = fn
             docs.extend(loaded)
-        except Exception as e:
-            failed.append(f"{fn} ({str(e)[:60]})")
+        except:
+            pass
 
     if docs:
         chunks = RecursiveCharacterTextSplitter(
             chunk_size=1000, chunk_overlap=200
         ).split_documents(docs)
-        # start from an empty index so rebuilding never duplicates old chunks
-        try:
-            Chroma(persist_directory=CHROMA_DIR, embedding_function=embeddings).delete_collection()
-        except Exception:
-            pass
         vectorstore = Chroma.from_documents(
             chunks, embeddings, persist_directory=CHROMA_DIR
         )
         save_indexed_filelist(current_files)
-        return vectorstore, current_files, failed
-    return None, [], failed
+        return vectorstore, current_files
+    return None, []
 
 
 @st.cache_data(show_spinner=False)
@@ -440,7 +346,7 @@ user = auth.require_login()
 edu_level = user["level"]
 
 curriculum_db = load_curriculums()
-_vs, _sources, _failed = load_textbooks()
+_vs, _sources = load_textbooks()
 
 # --- SESSION STATE ---
 states = {
@@ -591,17 +497,6 @@ with st.sidebar:
         st.success(f"{len(st.session_state.sources_list)} files in session", icon=":material/check_circle:")
     else:
         st.warning("No files in current session. Upload above to use temporarily.")
-    with st.expander(":material/menu_book: Files in the library"):
-        if st.session_state.sources_list:
-            for _f in dict.fromkeys(st.session_state.sources_list):
-                st.write("• " + _f)
-        else:
-            st.write("The textbooks folder is empty.")
-        for _f in _failed:
-            st.warning("Could not read: " + _f)
-    if st.button("Refresh library (after adding textbooks)", icon=":material/refresh:"):
-        st.cache_resource.clear()
-        st.rerun()
 
     st.divider()
     st.header(":material/folder_open: Digital Library")
